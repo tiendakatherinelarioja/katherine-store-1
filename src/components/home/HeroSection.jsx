@@ -102,7 +102,7 @@ export default function HeroSection({ onExplore }) {
                 transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
                 className="h-[450px] rounded-[2.5rem] overflow-hidden shadow-2xl relative"
               >
-                <img src="/slides/makeup_hero.png" alt="Makeup" className="w-full h-full object-cover" />
+                <img src="/imagenes/Cuidado Personal.webp" alt="Cuidado Personal" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-charcoal/5" />
               </motion.div>
               <motion.div 
@@ -112,7 +112,7 @@ export default function HeroSection({ onExplore }) {
                 transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.5 }}
                 className="h-[300px] rounded-[2.5rem] overflow-hidden shadow-xl relative"
               >
-                <img src="/slides/fashion_hero.png" alt="Accessories" className="w-full h-full object-cover" />
+                <img src="/imagenes/Marroquineria.webp" alt="Marroquinería" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-charcoal/5" />
               </motion.div>
             </div>
@@ -124,7 +124,7 @@ export default function HeroSection({ onExplore }) {
                 transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.4 }}
                 className="h-[550px] rounded-[2.5rem] overflow-hidden shadow-2xl relative"
               >
-                <img src="/slides/manicure_hero.png" alt="Manicure" className="w-full h-full object-cover" />
+                <img src="/imagenes/Mochilas.webp" alt="Mochilas" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-charcoal/5" />
               </motion.div>
             </div>

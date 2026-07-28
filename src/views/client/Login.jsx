@@ -10,6 +10,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [logoError, setLogoError] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -45,9 +46,18 @@ export default function Login() {
       <div className="bg-white p-8 rounded-4xl border border-gray-100 shadow-xl max-w-md w-full relative overflow-hidden">
         {/* Top brand header */}
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-2xl bg-green-50 text-green-600 flex items-center justify-center mx-auto mb-4 border border-green-100">
-            <Lock className="w-6 h-6" />
-          </div>
+          {!logoError ? (
+            <img
+              src="/logo.png"
+              alt="Katherine Logo"
+              className="h-12 object-contain mx-auto mb-4"
+              onError={() => setLogoError(true)}
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-2xl bg-zinc-50 text-zinc-650 flex items-center justify-center mx-auto mb-4 border border-zinc-150">
+              <span className="font-extrabold text-xs">K</span>
+            </div>
+          )}
           <h2 className="text-2xl font-black text-gray-900">Acceso Admin</h2>
           <p className="text-xs text-gray-400 mt-1">
             Solo para usuarios administradores de la plataforma.

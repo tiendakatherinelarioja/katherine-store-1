@@ -27,9 +27,9 @@ export default function CartDrawer({ isOpen, onClose }) {
   const handleShareCart = () => {
     let message = `*¡Mirá los productos que elegí en Katherine Store!* 🛒✨\n\n`;
     cart.forEach((item) => {
-      message += `- *${item.cantidad}x* ${item.nombre} (_$${item.precio.toFixed(2)} c/u_)\n`;
+      message += `- *${item.cantidad}x* ${item.nombre} (_$${Math.round(item.precio)} c/u_)\n`;
     });
-    message += `\n💰 *Total de mi carrito:* *$${cartTotal.toFixed(2)}*\n\n¡Ingresá vos también para ver el catálogo! 🌸`;
+    message += `\n💰 *Total de mi carrito:* *$${Math.round(cartTotal)}*\n\n¡Ingresá vos también para ver el catálogo! 🌸`;
     
     const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
     window.open(shareUrl, '_blank');
@@ -104,7 +104,7 @@ export default function CartDrawer({ isOpen, onClose }) {
               <div className="flex items-center justify-between mb-4">
                 <span className="text-gray-500 font-medium text-sm">Subtotal</span>
                 <span className="text-2xl font-extrabold text-zinc-950 tracking-tight">
-                  ${cartTotal.toFixed(2)}
+                  ${Math.round(cartTotal)}
                 </span>
               </div>
               <p className="text-[11px] text-gray-400 mb-6">

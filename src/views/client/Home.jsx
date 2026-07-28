@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useCart } from '../../context/CartContext';
 import { useAnnouncements } from '../../hooks/useAnnouncements';
 import ProductCard from '../../components/product/ProductCard';
-import { ChevronRight, Megaphone, Tag, Award } from 'lucide-react';
+import { ChevronRight, Megaphone, Tag, Award, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // New Home Components
 import HeroSection from '../../components/home/HeroSection';
 import CategoryMasonry from '../../components/home/CategoryMasonry';
 import ServiceHighlights from '../../components/home/ServiceHighlights';
+import MiniCategoryCarousel from '../../components/home/MiniCategoryCarousel';
 
 export default function Home({ products }) {
   const { setView, setCategoryFilter } = useCart();
@@ -33,24 +34,17 @@ export default function Home({ products }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Filter products for Promotions & Featured
-  // Optimization: Uses the 'relevante' field already included in the products query.
-  // Previously this section fetched the entire 'detalles_pedido' table on every Home visit.
-  const promoProducts = React.useMemo(() => {
-    const list = products.filter((p) => p.stock > 0 && p.activo !== false && p.relevante === true);
-    if (list.length > 0) return list;
-
-    // Fallback search in names/descriptions
-    const fallbackList = products.filter(
-      (p) =>
-        p.stock > 0 &&
-        p.activo !== false &&
-        ['promo', 'oferta', 'descuento'].some(term =>
-          (p.name || '').toLowerCase().includes(term) || (p.description || '').toLowerCase().includes(term)
-        )
-    );
-    if (fallbackList.length > 0) return fallbackList.slice(0, 4);
-    return products.filter((p) => p.stock > 0 && p.activo !== false).slice(0, 4);
+  // Filter products for New Arrivals (Novedades) ordered by created_at desc
+  const newArrivals = React.useMemo(() => {
+    return [...products]
+      .filter((p) => p.stock > 0 && p.activo !== false)
+      .sort((a, b) => {
+        if (!a.created_at || !b.created_at) {
+          return b.id.localeCompare(a.id);
+        }
+        return new Date(b.created_at) - new Date(a.created_at);
+      })
+      .slice(0, 4);
   }, [products]);
 
   // Más Vendidos: products marked as 'relevante' take priority, then by stock availability.
@@ -165,10 +159,13 @@ export default function Home({ products }) {
       {/* 3. Category Section - Asymmetric Grid */}
       <CategoryMasonry onExplore={navigateToCatalog} />
 
+      {/* 3.5. Mini Categories Carousel */}
+      <MiniCategoryCarousel onExplore={navigateToCatalog} />
+
       {/* 4. Separador */}
       <div className="w-full border-t border-gray-200" />
 
-      {/* 5. Promotions Section */}
+      {/* 5. Novedades Section */}
       <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-32">
         <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-16 gap-6">
           <div className="text-left">
@@ -178,7 +175,7 @@ export default function Home({ products }) {
               viewport={{ once: true }}
               className="flex items-center gap-3 mb-4"
             >
-              <Tag className="w-4 h-4 text-gold" />
+              <Sparkles className="w-4 h-4 text-gold" />
               <span className="text-[10px] font-bold text-taupe uppercase tracking-[0.4em] block">Nuestra Selección</span>
             </motion.div>
             <motion.h2
@@ -187,7 +184,7 @@ export default function Home({ products }) {
               viewport={{ once: true }}
               className="text-4xl sm:text-5xl font-jakarta font-medium text-charcoal tracking-tighter"
             >
-              Productos en <span className="text-gray-300">promocion.</span>
+              Nuestras <span className="text-gray-300">Novedades.</span>
             </motion.h2>
           </div>
           <motion.button
@@ -202,10 +199,10 @@ export default function Home({ products }) {
           </motion.button>
         </div>
 
-        {promoProducts.length === 0 ? (
+        {newArrivals.length === 0 ? (
           <div className="text-center py-20 bg-alabaster rounded-[2rem] border border-gray-100">
-            <Tag className="w-10 h-10 mx-auto text-gray-200 mb-4" />
-            <p className="text-sm font-medium text-gray-400">No hay promociones activas en este momento</p>
+            <Sparkles className="w-10 h-10 mx-auto text-gray-200 mb-4" />
+            <p className="text-sm font-medium text-gray-400">No hay novedades cargadas en este momento</p>
           </div>
         ) : (
           <motion.div
@@ -215,7 +212,7 @@ export default function Home({ products }) {
             viewport={{ once: true, amount: 0.2 }}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10"
           >
-            {promoProducts.map((product) => (
+            {newArrivals.map((product) => (
               <motion.div key={product.id} variants={cardVariants}>
                 <ProductCard product={product} />
               </motion.div>

@@ -622,7 +622,7 @@ export default function InventoryPanel({
                     <h5 className="font-bold text-gray-900 truncate text-xs block">{newProduct.name || 'Nombre del Producto'}</h5>
                     <p className="text-gray-500 text-[10px] line-clamp-1 mt-0.5 font-medium">{newProduct.description || 'Descripción del producto...'}</p>
                     <div className="flex justify-between items-center mt-2.5 pt-2 border-t border-gray-100">
-                      <span className="text-zinc-950 font-black text-sm block">${parseFloat(newProduct.price || 0).toFixed(2)}</span>
+                      <span className="text-zinc-950 font-black text-sm block">${Math.round(parseFloat(newProduct.price || 0))}</span>
                       <span className="text-[10px] text-gray-500 font-bold bg-gray-50 px-1.5 py-0.5 border border-gray-100 rounded">{newProduct.stock || 0} un.</span>
                     </div>
                   </div>

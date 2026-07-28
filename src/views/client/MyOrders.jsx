@@ -386,7 +386,7 @@ export default function MyOrders() {
                                 <span className="text-gray-600 font-medium">{item.name}</span>
                               </div>
                               <span className="font-bold text-gray-800 shrink-0">
-                                ${(item.price * item.quantity).toFixed(2)}
+                                ${Math.round(item.price * item.quantity)}
                               </span>
                             </div>
                           ))}
@@ -397,7 +397,7 @@ export default function MyOrders() {
                       <div className="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between">
                         <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Monto Total</span>
                         <span className="text-xl font-extrabold text-zinc-950 tracking-tight">
-                          ${order.total.toFixed(2)}
+                          ${Math.round(order.total)}
                         </span>
                       </div>
 

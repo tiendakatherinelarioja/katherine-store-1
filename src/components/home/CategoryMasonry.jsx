@@ -5,17 +5,17 @@ import { ArrowRight } from 'lucide-react';
 const categories = [
   {
     name: 'Maquillaje',
-    image: 'https://images.pexels.com/photos/6167442/pexels-photo-6167442.jpeg?auto=compress&cs=tinysrgb&w=800',
+    image: '/imagenes/Maquillaje.webp',
     desc: 'Explorá colores vibrantes'
   },
   {
     name: 'Manicura',
-    image: 'https://images.unsplash.com/photo-1610992015732-2449b76344bc?crop=entropy&cs=srgb&fm=jpg&q=80&w=600',
+    image: '/imagenes/Manicura.webp',
     desc: 'Cuidado profesional para tus manos'
   },
   {
     name: 'Accesorios',
-    image: 'https://images.unsplash.com/photo-1577909687863-91bb3ec12db5?crop=entropy&cs=srgb&fm=jpg&q=80&w=600',
+    image: '/imagenes/Accesorios.webp',
     desc: 'El toque final para tu outfit'
   }
 ];

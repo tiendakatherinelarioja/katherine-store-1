@@ -69,15 +69,15 @@ export default function OrdersPanel() {
               ${order.items.map(item => `
                 <tr>
                   <td>${item.name}</td>
-                  <td>$${item.price.toFixed(2)}</td>
+                  <td>$${Math.round(item.price)}</td>
                   <td>${item.quantity}</td>
-                  <td>$${(item.price * item.quantity).toFixed(2)}</td>
+                  <td>$${Math.round(item.price * item.quantity)}</td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
           <div class="total">
-            Total Neto: $${order.total.toFixed(2)}
+            Total Neto: $${Math.round(order.total)}
           </div>
           <script>window.print();</script>
         </body>
@@ -87,7 +87,7 @@ export default function OrdersPanel() {
   };
 
   const handleWhatsAppContact = (order) => {
-    let text = `Hola ${order.cliente}! Te contacto desde Katherine sobre tu pedido *#${order.id.slice(-6)}* por un valor de *$${order.total.toFixed(2)}*. `;
+    let text = `Hola ${order.cliente}! Te contacto desde Katherine sobre tu pedido *#${order.id.slice(-6)}* por un valor de *$${Math.round(order.total)}*. `;
     if (order.estado === 'pendiente') {
       text += `Queremos coordinar el pago por ${order.metodoPago.toUpperCase()} y programar la entrega de tus productos.`;
     } else if (order.estado === 'aceptado') {
@@ -169,7 +169,7 @@ export default function OrdersPanel() {
 
                     <div className="flex items-center gap-3 flex-shrink-0">
                       <span className="font-extrabold text-sm text-gray-900">
-                        ${order.total.toFixed(2)}
+                        ${Math.round(order.total)}
                       </span>
                       <Badge variant={statusColors[order.estado] || 'neutral'}>
                         {order.estado}
@@ -278,13 +278,13 @@ export default function OrdersPanel() {
                   {selectedOrder.items.map((item, idx) => (
                     <div key={idx} className="flex justify-between text-xs text-gray-700">
                       <span>{item.quantity}x {item.name}</span>
-                      <span className="font-semibold">${(item.price * item.quantity).toFixed(2)}</span>
+                      <span className="font-semibold">${Math.round(item.price * item.quantity)}</span>
                     </div>
                   ))}
                 </div>
                 <div className="flex justify-between items-center text-sm font-bold text-gray-900 mt-4 pt-2 border-t border-dashed border-gray-200">
                   <span>Total</span>
-                  <span className="text-green-600 text-lg">${selectedOrder.total.toFixed(2)}</span>
+                  <span className="text-green-600 text-lg">${Math.round(selectedOrder.total)}</span>
                 </div>
               </div>
             </div>

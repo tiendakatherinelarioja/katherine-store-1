@@ -57,13 +57,13 @@ export function formatOrderEmailHtml(order) {
     <tr>
       <td style="padding: 10px; border-bottom: 1px solid #eee;">${escapeHtml(item.name)}</td>
       <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${escapeHtml(item.quantity)}</td>
-      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">$${escapeHtml(Number(item.price).toFixed(2))}</td>
-      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">$${escapeHtml((Number(item.price) * Number(item.quantity)).toFixed(2))}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">$${escapeHtml(String(Math.round(Number(item.price))))}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">$${escapeHtml(String(Math.round(Number(item.price) * Number(item.quantity))))}</td>
     </tr>
   `).join('');
 
   const couponHtml = order.couponApplied
-    ? `<p style="margin: 4px 0; color: #7c3aed;"><strong>Cupón Aplicado:</strong> ${escapeHtml(order.couponApplied.codigo)} (-$${escapeHtml(Number(order.couponApplied.discountAmount).toFixed(2))})</p>`
+    ? `<p style="margin: 4px 0; color: #7c3aed;"><strong>Cupón Aplicado:</strong> ${escapeHtml(order.couponApplied.codigo)} (-$${escapeHtml(String(Math.round(Number(order.couponApplied.discountAmount))))})</p>`
     : '';
 
   return `
@@ -96,7 +96,7 @@ export function formatOrderEmailHtml(order) {
       </table>
 
       <div style="text-align: right; margin-top: 20px; font-size: 18px; font-weight: bold; color: #16a34a;">
-        Total: $${escapeHtml(Number(order.total).toFixed(2))}
+        Total: $${escapeHtml(String(Math.round(Number(order.total))))}
       </div>
 
       <p style="font-size: 11px; color: #9ca3af; text-align: center; margin-top: 40px; border-top: 1px solid #e5e7eb; padding-top: 20px;">

@@ -3,12 +3,18 @@
 @theme {
   --font-sans: 'Poppins', sans-serif;
   --font-jakarta: 'Plus Jakarta Sans', sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-inter: 'Inter', sans-serif;
 
   --color-charcoal: #1A1A1A;
   --color-alabaster: #FAFAFA;
   --color-taupe: #BCAAA4;
   --color-dusty-rose: #DDBEA9;
   --color-gold: #E8DCC4;
+  --color-ink: #1A1A1A;
+  --color-stone: #E5E5E5;
+  --color-warm-white: #FAF9F6;
+  --color-soft-gray: #737373;
 
   --radius-4xl: 2rem;
   --color-soft-green: #f0f9f4;

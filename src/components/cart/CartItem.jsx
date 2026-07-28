@@ -39,7 +39,7 @@ export default function CartItem({ item }) {
           </div>
           
           <span className="text-sm font-extrabold text-zinc-950 tracking-tight">
-            ${(precio * cantidad).toFixed(2)}
+            ${Math.round(precio * cantidad)}
           </span>
         </div>
       </div>

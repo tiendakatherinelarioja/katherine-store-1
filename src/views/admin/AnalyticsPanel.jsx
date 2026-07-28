@@ -126,7 +126,7 @@ export default function AnalyticsPanel({ products, onTabChange }) {
           </div>
           <div>
             <span className="text-xs font-semibold text-emerald-800 block">Facturación Total</span>
-            <span className="text-2xl font-black text-emerald-950">${stats.totalSales.toFixed(2)}</span>
+            <span className="text-2xl font-black text-emerald-950">${Math.round(stats.totalSales)}</span>
             <span className="text-[10px] text-emerald-600 font-bold block mt-0.5">Excluye cancelados</span>
           </div>
         </div>
@@ -150,7 +150,7 @@ export default function AnalyticsPanel({ products, onTabChange }) {
           </div>
           <div>
             <span className="text-xs font-semibold text-purple-800 block">Ticket Promedio</span>
-            <span className="text-2xl font-black text-purple-950">${stats.averageValue.toFixed(2)}</span>
+            <span className="text-2xl font-black text-purple-950">${Math.round(stats.averageValue)}</span>
             <span className="text-[10px] text-purple-600 font-bold block mt-0.5">Valor promedio por orden</span>
           </div>
         </div>
@@ -183,7 +183,7 @@ export default function AnalyticsPanel({ products, onTabChange }) {
                   <div key={cat.name} className="space-y-1.5">
                     <div className="flex justify-between text-xs font-bold">
                       <span className="text-gray-700">{cat.name}</span>
-                      <span className="text-gray-900">${cat.value.toFixed(2)}</span>
+                      <span className="text-gray-900">${Math.round(cat.value)}</span>
                     </div>
                     <div className="w-full bg-gray-100/80 rounded-full h-2 overflow-hidden border border-gray-50">
                       <div 
