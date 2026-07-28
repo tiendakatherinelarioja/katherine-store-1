@@ -155,14 +155,14 @@ export default function Checkout() {
     
     message += `*Detalle de Compra:*\n`;
     cart.forEach((item) => {
-      message += `• *${item.cantidad}x* ${item.nombre} (_$${item.precio.toFixed(2)} c/u_) -> Subtotal: *$${(item.precio * item.cantidad).toFixed(2)}*\n`;
+      message += `• *${item.cantidad}x* ${item.nombre} (_$${Math.round(item.precio)} c/u_) -> Subtotal: *$${Math.round(item.precio * item.cantidad)}*\n`;
     });
     
     if (appliedCoupon) {
-      message += `\n🎟️ *Cupón Aplicado:* ${appliedCoupon.codigo} (-$${discountAmount.toFixed(2)})\n`;
+      message += `\n🎟️ *Cupón Aplicado:* ${appliedCoupon.codigo} (-$${Math.round(discountAmount)})\n`;
     }
     
-    message += `\n*Total a Coordinar:* *$${finalTotal.toFixed(2)}*`;
+    message += `\n*Total a Coordinar:* *$${Math.round(finalTotal)}*`;
 
     // 2. Call Supabase RPC transaction hook
     // Pass coupon detail in customer payload for audit
@@ -417,7 +417,7 @@ export default function Checkout() {
                     <span className="font-bold text-gray-900">{item.cantidad}x</span> {item.nombre}
                   </div>
                   <span className="font-semibold text-gray-700 flex-shrink-0">
-                    ${(item.precio * item.cantidad).toFixed(2)}
+                    ${Math.round(item.precio * item.cantidad)}
                   </span>
                 </div>
               ))}
@@ -460,12 +460,12 @@ export default function Checkout() {
             <div className="pt-4 border-t border-gray-200 space-y-3">
               <div className="flex justify-between text-sm text-gray-500">
                 <span>Subtotal</span>
-                <span>${cartTotal.toFixed(2)}</span>
+                <span>${Math.round(cartTotal)}</span>
               </div>
               {appliedCoupon && (
                 <div className="flex justify-between text-sm text-purple-650 font-bold">
                   <span>Descuento ({appliedCoupon.codigo})</span>
-                  <span>-${discountAmount.toFixed(2)}</span>
+                  <span>-${Math.round(discountAmount)}</span>
                 </div>
               )}
               <div className="flex justify-between text-sm text-gray-500">
@@ -474,7 +474,7 @@ export default function Checkout() {
               </div>
               <div className="flex justify-between items-center text-gray-900 pt-2 font-bold border-t border-dashed border-gray-200">
                 <span className="text-base">Total</span>
-                <span className="text-2xl font-extrabold text-zinc-950 tracking-tight">${finalTotal.toFixed(2)}</span>
+                <span className="text-2xl font-extrabold text-zinc-950 tracking-tight">${Math.round(finalTotal)}</span>
               </div>
             </div>
             

@@ -159,7 +159,7 @@ export default function CouponPanel() {
                       </Badge>
                     </td>
                     <td className="p-3.5 font-bold text-gray-800">
-                      {coupon.tipo === 'porcentaje' ? `${coupon.valor}%` : `$${parseFloat(coupon.valor).toFixed(2)}`}
+                      {coupon.tipo === 'porcentaje' ? `${coupon.valor}%` : `$${Math.round(parseFloat(coupon.valor))}`}
                     </td>
                     <td className="p-3.5">
                       <Badge variant={coupon.activo ? 'success' : 'danger'}>

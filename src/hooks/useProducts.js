@@ -14,7 +14,7 @@ export function useProducts(isAdmin = false, enabled = true) {
       // Select table or optimized active view
       const source = isAdmin ? 'productos' : 'vista_catalogo_activo';
       // Select only the columns needed by the UI to keep payload size minimal (rating and reviews_count are frontend-only fallbacks)
-      let query = supabase.from(source).select('id, nombre, precio, imagen_url, categoria, subcategoria, descripcion, stock, activo, relevante');
+      let query = supabase.from(source).select('id, nombre, precio, imagen_url, categoria, subcategoria, descripcion, stock, activo, relevante, created_at');
 
       // Filter by category column using lowcase database ENUM representation
       if (category && category !== 'Todos') {
@@ -38,7 +38,8 @@ export function useProducts(isAdmin = false, enabled = true) {
         reviewsCount: parseInt(item.reviews_count || item.reviewsCount || 0, 10),
         stock: parseInt(item.stock || 0, 10),
         activo: item.activo !== undefined ? item.activo : true,
-        relevante: item.relevante !== undefined ? item.relevante : false
+        relevante: item.relevante !== undefined ? item.relevante : false,
+        created_at: item.created_at || null
       }));
 
       setProducts(normalized);
