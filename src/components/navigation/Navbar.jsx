@@ -63,6 +63,8 @@ export default function Navbar({ onCartOpen }) {
               <img
                 src="/logo.png"
                 alt="Katherine"
+                width={211}
+                height={32}
                 onError={() => setLogoError(true)}
                 className="h-7 lg:h-8 w-auto object-contain"
               />

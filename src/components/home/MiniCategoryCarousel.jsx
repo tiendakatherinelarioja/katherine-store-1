@@ -118,6 +118,8 @@ export default function MiniCategoryCarousel({ onExplore }) {
               <img
                 src={cat.image}
                 alt={cat.displayName || cat.name}
+                width={200}
+                height={260}
                 className="w-full h-full object-cover transition-all duration-1000 group-hover/card:scale-105"
                 loading="lazy"
               />

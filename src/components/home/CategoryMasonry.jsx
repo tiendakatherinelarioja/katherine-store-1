@@ -70,6 +70,8 @@ export default function CategoryMasonry({ onExplore }) {
           <img 
             src={categories[0].image} 
             alt={categories[0].name}
+            width={800}
+            height={700}
             className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-102"
             loading="lazy"
           />
@@ -97,6 +99,8 @@ export default function CategoryMasonry({ onExplore }) {
               <img 
                 src={cat.image} 
                 alt={cat.name}
+                width={384}
+                height={336}
                 className="w-full h-full object-cover transition-all duration-1000 group-hover:scale-105"
                 loading="lazy"
               />
