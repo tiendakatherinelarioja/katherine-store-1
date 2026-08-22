@@ -4,7 +4,18 @@ import { Lock, LogOut, ShoppingCart, Search, User, Menu, X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Navbar({ onCartOpen }) {
-  const { cartCount, view, setView, userRole, logoutAdmin, user, setIsAuthModalOpen, setAuthModalTab } = useCart();
+  const {
+    cartCount,
+    view,
+    setView,
+    userRole,
+    logoutAdmin,
+    user,
+    setIsAuthModalOpen,
+    setAuthModalTab,
+    isWebDiscountActive,
+    webDiscountConfig
+  } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [logoError, setLogoError] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -34,6 +45,21 @@ export default function Navbar({ onCartOpen }) {
 
   return (
     <header className={`sticky top-0 z-40 transition-all duration-500 ${scrolled ? 'bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-xs' : 'bg-white border-b border-gray-100'}`}>
+      
+      {/* Top Global Web Discount Announcement Bar */}
+      {isWebDiscountActive && (
+        <div className="bg-zinc-950 text-white text-[10px] sm:text-[11px] font-medium py-1.5 px-4 text-center tracking-wider uppercase flex items-center justify-center gap-2 border-b border-zinc-800 select-none">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span>
+            {webDiscountConfig?.titulo || 'Descuento Exclusivo Compra Web'}:{' '}
+            <strong className="text-emerald-400 font-bold">
+              {webDiscountConfig?.tipo === 'porcentaje' ? `${webDiscountConfig.valor}% OFF` : `$${webDiscountConfig.valor} OFF`}
+            </strong>{' '}
+            automático en el total de tu pedido
+          </span>
+        </div>
+      )}
+
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between relative">
         
         {/* Left Section: Desktop Navigation Links (Capsule style) */}

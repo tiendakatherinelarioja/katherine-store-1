@@ -1,19 +1,56 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../services/supabaseClient';
 
 export function useProducts(isAdmin = false, enabled = true) {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = isAdmin ? 'katherine_admin_products_cache' : 'katherine_client_products_cache';
+
+  // Read initial data from local cache for instant 0-second load
+  const [products, setProducts] = useState(() => {
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.warn('Error al leer caché inicial de productos:', e);
+    }
+    return [];
+  });
+
+  // If we have cached products, start with loading = false
+  const [loading, setLoading] = useState(() => {
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return false;
+        }
+      }
+    } catch (e) {}
+    return true;
+  });
+
   const [error, setError] = useState(null);
+  const isFirstLoad = useRef(true);
 
   const fetchProducts = useCallback(async (category = null) => {
     try {
-      setLoading(true);
+      // Only show full loading spinner if we don't already have cached products
+      setProducts((current) => {
+        if (!current || current.length === 0) {
+          setLoading(true);
+        }
+        return current;
+      });
       setError(null);
 
       // Select table or optimized active view
       const source = isAdmin ? 'productos' : 'vista_catalogo_activo';
-      // Select only the columns needed by the UI to keep payload size minimal (rating and reviews_count are frontend-only fallbacks)
+      // Select only the essential columns needed by UI
       let query = supabase.from(source).select('id, nombre, precio, imagen_url, categoria, subcategoria, descripcion, stock, activo, relevante, created_at');
 
       // Filter by category column using lowcase database ENUM representation
@@ -43,13 +80,29 @@ export function useProducts(isAdmin = false, enabled = true) {
       }));
 
       setProducts(normalized);
+
+      // Save to local cache for instant future loads (without category filter)
+      if (!category || category === 'Todos') {
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(normalized));
+        } catch (storageErr) {
+          // If storage quota exceeded due to heavy base64 images, silently ignore
+          console.warn('No se pudo guardar la caché completa de productos en localStorage:', storageErr);
+        }
+      }
     } catch (err) {
       console.error('Error al obtener productos:', err);
-      setError(err.message || 'Error al conectar con el catálogo en Supabase.');
+      // Only show visible UI error if we have no products cached at all
+      setProducts((current) => {
+        if (!current || current.length === 0) {
+          setError(err.message || 'Error al conectar con el catálogo en Supabase.');
+        }
+        return current;
+      });
     } finally {
       setLoading(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, cacheKey]);
 
   // Initial load
   useEffect(() => {
@@ -58,20 +111,34 @@ export function useProducts(isAdmin = false, enabled = true) {
     }
   }, [fetchProducts, enabled]);
 
+  // Invalidate both client and admin caches upon modifications
+  const invalidateCaches = () => {
+    localStorage.removeItem('katherine_client_products_cache');
+    localStorage.removeItem('katherine_admin_products_cache');
+  };
+
   // Admin stock modifications
   const updateProductStock = async (productId, newStock) => {
     try {
+      const parsedStock = Math.max(0, parseInt(newStock, 10));
       const { error: updateErr } = await supabase
         .from('productos')
-        .update({ stock: Math.max(0, parseInt(newStock, 10)) })
+        .update({ stock: parsedStock })
         .eq('id', productId);
 
       if (updateErr) throw updateErr;
       
-      // Update local state to avoid refetching
-      setProducts((prev) =>
-        prev.map((p) => (p.id === productId ? { ...p, stock: Math.max(0, parseInt(newStock, 10)) } : p))
-      );
+      // Update local state instantly and update cache
+      setProducts((prev) => {
+        const updated = prev.map((p) => (p.id === productId ? { ...p, stock: parsedStock } : p));
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(updated));
+        } catch {}
+        return updated;
+      });
+      // Invalidate only the OTHER cache (admin vs client) so the updated one is not lost
+      const otherKey = isAdmin ? 'katherine_client_products_cache' : 'katherine_admin_products_cache';
+      localStorage.removeItem(otherKey);
     } catch (err) {
       console.error('Error al actualizar stock:', err);
       alert('Error en base de datos al actualizar stock: ' + err.message);
@@ -81,16 +148,24 @@ export function useProducts(isAdmin = false, enabled = true) {
   // Admin price modifications
   const updateProductPrice = async (productId, newPrice) => {
     try {
+      const parsedPrice = Math.max(0, parseFloat(newPrice));
       const { error: updateErr } = await supabase
         .from('productos')
-        .update({ precio: Math.max(0, parseFloat(newPrice)) })
+        .update({ precio: parsedPrice })
         .eq('id', productId);
 
       if (updateErr) throw updateErr;
 
-      setProducts((prev) =>
-        prev.map((p) => (p.id === productId ? { ...p, price: Math.max(0, parseFloat(newPrice)) } : p))
-      );
+      setProducts((prev) => {
+        const updated = prev.map((p) => (p.id === productId ? { ...p, price: parsedPrice } : p));
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(updated));
+        } catch {}
+        return updated;
+      });
+      // Invalidate only the OTHER cache so the updated one is not lost
+      const otherKey = isAdmin ? 'katherine_client_products_cache' : 'katherine_admin_products_cache';
+      localStorage.removeItem(otherKey);
     } catch (err) {
       console.error('Error al actualizar precio:', err);
       alert('Error en base de datos al actualizar precio: ' + err.message);
@@ -129,7 +204,7 @@ export function useProducts(isAdmin = false, enabled = true) {
         }
       }
 
-      // Refresh list
+      invalidateCaches();
       fetchProducts();
     } catch (err) {
       console.error('Error al insertar producto:', err);
@@ -170,7 +245,7 @@ export function useProducts(isAdmin = false, enabled = true) {
         }
       }
 
-      // Refresh list
+      invalidateCaches();
       fetchProducts();
     } catch (err) {
       console.error('Error al editar producto:', err);
@@ -188,7 +263,14 @@ export function useProducts(isAdmin = false, enabled = true) {
 
       if (deleteErr) throw deleteErr;
 
-      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      setProducts((prev) => {
+        const updated = prev.filter((p) => p.id !== productId);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(updated));
+        } catch {}
+        return updated;
+      });
+      invalidateCaches();
     } catch (err) {
       console.error('Error al eliminar producto:', err);
       alert('Error en base de datos al eliminar producto: ' + err.message);
