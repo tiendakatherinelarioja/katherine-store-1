@@ -9,7 +9,18 @@ import Button from '../../components/ui/Button';
 const ADMIN_WHATSAPP = '5493804918672'; 
 
 export default function Checkout() {
-  const { cart, cartTotal, setView, user, setIsAuthModalOpen, setAuthModalTab } = useCart();
+  const {
+    cart,
+    cartTotal,
+    setView,
+    user,
+    setIsAuthModalOpen,
+    setAuthModalTab,
+    isWebDiscountActive,
+    webDiscountAmount,
+    webDiscountConfig,
+    calculateWebDiscount
+  } = useCart();
   const { checkoutAsGuest, loading: checkoutLoading } = useOrders();
   const { validateCoupon } = useCoupons();
 
@@ -60,13 +71,19 @@ export default function Checkout() {
     }
   };
 
-  const discountAmount = appliedCoupon
+  // 1. Calculate Web Discount
+  const autoWebDiscount = isWebDiscountActive ? calculateWebDiscount(cartTotal) : 0;
+  const subtotalAfterWebDiscount = Math.max(0, cartTotal - autoWebDiscount);
+
+  // 2. Calculate Coupon Discount (if any)
+  const couponDiscountAmount = appliedCoupon
     ? (appliedCoupon.tipo === 'porcentaje'
-        ? cartTotal * (parseFloat(appliedCoupon.valor) / 100)
+        ? subtotalAfterWebDiscount * (parseFloat(appliedCoupon.valor) / 100)
         : parseFloat(appliedCoupon.valor))
     : 0;
 
-  const finalTotal = Math.max(0, cartTotal - discountAmount);
+  const totalDiscountAmount = autoWebDiscount + couponDiscountAmount;
+  const finalTotal = Math.max(0, cartTotal - totalDiscountAmount);
 
   if (cart.length === 0) {
     return (
@@ -158,18 +175,22 @@ export default function Checkout() {
       message += `• *${item.cantidad}x* ${item.nombre} (_$${Math.round(item.precio)} c/u_) -> Subtotal: *$${Math.round(item.precio * item.cantidad)}*\n`;
     });
     
+    if (isWebDiscountActive && autoWebDiscount > 0) {
+      message += `\n• *Subtotal:* $${Math.round(cartTotal)}\n`;
+      message += `• *Descuento Compra Web (${webDiscountConfig.tipo === 'porcentaje' ? `${webDiscountConfig.valor}%` : `$${webDiscountConfig.valor}`}):* -$${Math.round(autoWebDiscount)}\n`;
+    }
+
     if (appliedCoupon) {
-      message += `\n🎟️ *Cupón Aplicado:* ${appliedCoupon.codigo} (-$${Math.round(discountAmount)})\n`;
+      message += `\n🎟️ *Cupón Aplicado:* ${appliedCoupon.codigo} (-$${Math.round(couponDiscountAmount)})\n`;
     }
     
     message += `\n*Total a Coordinar:* *$${Math.round(finalTotal)}*`;
 
     // 2. Call Supabase RPC transaction hook
-    // Pass coupon detail in customer payload for audit
     const submissionData = {
       ...formData,
-      cupon_codigo: appliedCoupon ? appliedCoupon.codigo : null,
-      descuento: discountAmount,
+      cupon_codigo: appliedCoupon ? appliedCoupon.codigo : (isWebDiscountActive && autoWebDiscount > 0 ? 'DESCUENTO_WEB' : null),
+      descuento: totalDiscountAmount,
       total_con_descuento: finalTotal
     };
     
@@ -462,12 +483,21 @@ export default function Checkout() {
                 <span>Subtotal</span>
                 <span>${Math.round(cartTotal)}</span>
               </div>
-              {appliedCoupon && (
-                <div className="flex justify-between text-sm text-purple-650 font-bold">
-                  <span>Descuento ({appliedCoupon.codigo})</span>
-                  <span>-${Math.round(discountAmount)}</span>
+              
+              {isWebDiscountActive && autoWebDiscount > 0 && (
+                <div className="flex justify-between text-sm text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200/60 font-bold">
+                  <span>Descuento Web ({webDiscountConfig.tipo === 'porcentaje' ? `${webDiscountConfig.valor}%` : `$${webDiscountConfig.valor}`})</span>
+                  <span>-${Math.round(autoWebDiscount)}</span>
                 </div>
               )}
+
+              {appliedCoupon && (
+                <div className="flex justify-between text-sm text-purple-650 font-bold">
+                  <span>Cupón ({appliedCoupon.codigo})</span>
+                  <span>-${Math.round(couponDiscountAmount)}</span>
+                </div>
+              )}
+              
               <div className="flex justify-between text-sm text-gray-500">
                 <span>Envío</span>
                 <span className="text-zinc-950 font-bold">A coordinar</span>

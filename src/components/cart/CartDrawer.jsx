@@ -4,7 +4,16 @@ import CartItem from './CartItem';
 import Button from '../ui/Button';
 
 export default function CartDrawer({ isOpen, onClose }) {
-  const { cart, cartTotal, clearCart, setView } = useCart();
+  const {
+    cart,
+    cartTotal,
+    clearCart,
+    setView,
+    isWebDiscountActive,
+    webDiscountAmount,
+    cartTotalWithWebDiscount,
+    webDiscountConfig
+  } = useCart();
 
   useEffect(() => {
     if (isOpen) {
@@ -24,12 +33,18 @@ export default function CartDrawer({ isOpen, onClose }) {
     onClose();
   };
 
+  const finalTotal = isWebDiscountActive && webDiscountAmount > 0 ? cartTotalWithWebDiscount : cartTotal;
+
   const handleShareCart = () => {
     let message = `*¡Mirá los productos que elegí en Katherine Store!* 🛒✨\n\n`;
     cart.forEach((item) => {
       message += `- *${item.cantidad}x* ${item.nombre} (_$${Math.round(item.precio)} c/u_)\n`;
     });
-    message += `\n💰 *Total de mi carrito:* *$${Math.round(cartTotal)}*\n\n¡Ingresá vos también para ver el catálogo! 🌸`;
+    if (isWebDiscountActive && webDiscountAmount > 0) {
+      message += `\n• Subtotal: *$${Math.round(cartTotal)}*\n`;
+      message += `• *Descuento Compra Web (${webDiscountConfig.tipo === 'porcentaje' ? `${webDiscountConfig.valor}%` : `$${webDiscountConfig.valor}`}):* -$${Math.round(webDiscountAmount)}\n`;
+    }
+    message += `\n💰 *Total de mi carrito:* *$${Math.round(finalTotal)}*\n\n¡Ingresá vos también para ver el catálogo! 🌸`;
     
     const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
     window.open(shareUrl, '_blank');
@@ -101,14 +116,31 @@ export default function CartDrawer({ isOpen, onClose }) {
           {/* Footer Subtotal & Checkout */}
           {cart.length > 0 && (
             <div className="p-6 border-t border-gray-100 bg-gray-50/50">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-gray-500 font-medium text-sm">Subtotal</span>
-                <span className="text-2xl font-extrabold text-zinc-950 tracking-tight">
-                  ${Math.round(cartTotal)}
-                </span>
+              <div className="space-y-2 mb-4">
+                <div className="flex items-center justify-between text-sm text-gray-500">
+                  <span>Subtotal</span>
+                  <span className="font-semibold text-gray-800">${Math.round(cartTotal)}</span>
+                </div>
+
+                {isWebDiscountActive && webDiscountAmount > 0 && (
+                  <div className="flex items-center justify-between text-sm text-emerald-700 bg-emerald-50/80 px-3 py-1.5 rounded-xl border border-emerald-200/60 font-semibold">
+                    <span className="flex items-center gap-1.5 text-xs">
+                      Descuento Web ({webDiscountConfig.tipo === 'porcentaje' ? `${webDiscountConfig.valor}%` : `$${webDiscountConfig.valor}`})
+                    </span>
+                    <span className="font-bold text-xs">-${Math.round(webDiscountAmount)}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between pt-2 border-t border-gray-200/60">
+                  <span className="text-gray-900 font-bold text-base">Total</span>
+                  <span className="text-2xl font-extrabold text-zinc-950 tracking-tight">
+                    ${Math.round(finalTotal)}
+                  </span>
+                </div>
               </div>
+
               <p className="text-[11px] text-gray-400 mb-6">
-                Los impuestos y costos de envío se calcularán en el checkout. La compra finaliza de forma humana a través de WhatsApp.
+                Los impuestos y costos de envío se coordinarán en el checkout a través de WhatsApp.
               </p>
               
               <div className="flex flex-col gap-2">

@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 // New Home Components
 import HeroSection from '../../components/home/HeroSection';
+import PromoCountdownBanner from '../../components/home/PromoCountdownBanner';
 import CategoryMasonry from '../../components/home/CategoryMasonry';
 import ServiceHighlights from '../../components/home/ServiceHighlights';
 import MiniCategoryCarousel from '../../components/home/MiniCategoryCarousel';
@@ -35,15 +36,27 @@ export default function Home({ products }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Fetch sales counts for dynamic Best Sellers (Destacados)
-  const [salesCounts, setSalesCounts] = useState({});
+  // Fetch sales counts for dynamic Best Sellers (Destacados) with local cache
+  const [salesCounts, setSalesCounts] = useState(() => {
+    try {
+      const cached = sessionStorage.getItem('katherine_sales_counts_cache');
+      return cached ? JSON.parse(cached) : {};
+    } catch {
+      return {};
+    }
+  });
 
   useEffect(() => {
     const fetchSalesCounts = async () => {
       try {
+        const cached = sessionStorage.getItem('katherine_sales_counts_cache');
+        if (cached) return; // Keep cached counts for session
+
         const { data, error } = await supabase
           .from('detalles_pedido')
-          .select('producto_id, cantidad');
+          .select('producto_id, cantidad')
+          .limit(100);
+
         if (!error && data) {
           const counts = {};
           data.forEach((row) => {
@@ -51,6 +64,7 @@ export default function Home({ products }) {
             counts[pId] = (counts[pId] || 0) + (row.cantidad || 0);
           });
           setSalesCounts(counts);
+          sessionStorage.setItem('katherine_sales_counts_cache', JSON.stringify(counts));
         }
       } catch (err) {
         console.error('Error fetching sales counts:', err);
@@ -65,7 +79,8 @@ export default function Home({ products }) {
       .filter((p) => p.stock > 0 && p.activo !== false)
       .sort((a, b) => {
         if (!a.created_at || !b.created_at) {
-          return b.id.localeCompare(a.id);
+          // BUG 7 FIX: id may be a numeric integer from PostgreSQL, cast to string before localeCompare
+          return String(b.id).localeCompare(String(a.id));
         }
         return new Date(b.created_at) - new Date(a.created_at);
       })
@@ -105,6 +120,8 @@ export default function Home({ products }) {
 
   return (
     <div className="flex flex-col bg-white">
+      {/* 0. Top Promo Countdown Banner - 3D Text & Countdown */}
+      <PromoCountdownBanner />
 
       {/* 1. Hero Section - Premium Split Layout */}
       <HeroSection onExplore={navigateToCatalog} />

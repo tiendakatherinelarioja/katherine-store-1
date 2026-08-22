@@ -10,6 +10,7 @@ import Footer from './components/navigation/Footer';
 // UI and Cart Components
 import CartDrawer from './components/cart/CartDrawer';
 import AuthModal from './components/ui/AuthModal';
+import PromoModal from './components/ui/PromoModal';
 import Modal from './components/ui/Modal';
 import Button from './components/ui/Button';
 import Badge from './components/ui/Badge';
@@ -33,6 +34,14 @@ function AppContent() {
   const { view, setView, selectedProduct, setSelectedProduct, addToCart, userRole, checkingAuth } = useCart();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [modalQty, setModalQty] = useState(1);
+
+  // Automatically scroll to the top on view navigation and initial load/refresh
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [view]);
 
   // Enforce access control to the Admin Panel
   useEffect(() => {
@@ -148,9 +157,10 @@ function AppContent() {
       {/* 5. Customer Auth Modal */}
       {view !== 'admin' && <AuthModal />}
 
+      {/* 6. Initial Entry Promo Modal */}
+      {view !== 'admin' && <PromoModal />}
 
-
-      {/* 6. Floating WhatsApp Button */}
+      {/* 7. Floating WhatsApp Button */}
       {view !== 'admin' && <FloatingWhatsApp />}
     </div>
   );

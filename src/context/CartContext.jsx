@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '../services/supabaseClient';
+import { useWebDiscount } from '../hooks/useWebDiscount';
 
 const CartContext = createContext();
 
@@ -108,6 +109,8 @@ export function CartProvider({ children }) {
         setUser(null);
         setUserRole(null);
       }
+      // Always mark auth check as done after any state change
+      setCheckingAuth(false);
     });
 
     return () => {
@@ -284,8 +287,21 @@ export function CartProvider({ children }) {
     setCart([]);
   };
 
+  // Web global discount hook integration
+  const {
+    config: webDiscountConfig,
+    loading: webDiscountLoading,
+    error: webDiscountError,
+    isDiscountActive: isWebDiscountActive,
+    calculateDiscount: calculateWebDiscount,
+    updateConfig: updateWebDiscountConfig,
+    refreshConfig: refreshWebDiscount
+  } = useWebDiscount();
+
   const cartTotal = cart.reduce((total, item) => total + item.precio * item.cantidad, 0);
   const cartCount = cart.reduce((count, item) => count + item.cantidad, 0);
+  const webDiscountAmount = calculateWebDiscount(cartTotal);
+  const cartTotalWithWebDiscount = Math.max(0, cartTotal - webDiscountAmount);
 
   return (
     <CartContext.Provider
@@ -297,6 +313,15 @@ export function CartProvider({ children }) {
         clearCart,
         cartTotal,
         cartCount,
+        webDiscountConfig,
+        webDiscountLoading,
+        webDiscountError,
+        isWebDiscountActive,
+        webDiscountAmount,
+        cartTotalWithWebDiscount,
+        calculateWebDiscount,
+        updateWebDiscountConfig,
+        refreshWebDiscount,
         view,
         setView,
         adminTab,
