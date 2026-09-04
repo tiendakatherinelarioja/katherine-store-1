@@ -4,7 +4,7 @@ import ProductGrid from '../../components/product/ProductGrid';
 import { useCategories } from '../../hooks/useCategories';
 import { useCart } from '../../context/CartContext';
 import { motion } from 'framer-motion';
-import { SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
+import { SlidersHorizontal, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 
 export default function Catalog({ products }) {
   const { categoryFilter, setCategoryFilter } = useCart();
@@ -20,7 +20,7 @@ export default function Catalog({ products }) {
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [categoryFilter, searchTerm]);
+  }, [categoryFilter, searchTerm, sortBy]);
 
   // Filter and sort products
   const filteredProducts = useMemo(() => {
@@ -54,6 +54,18 @@ export default function Catalog({ products }) {
       result.sort((a, b) => b.price - a.price);
     } else if (sortBy === 'rating') {
       result.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    } else if (sortBy === 'newest') {
+      result.sort((a, b) => {
+        if (a.created_at && b.created_at) {
+          const diff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+          if (diff !== 0) return diff;
+        } else if (b.created_at && !a.created_at) {
+          return 1;
+        } else if (a.created_at && !b.created_at) {
+          return -1;
+        }
+        return String(b.id || '').localeCompare(String(a.id || ''), undefined, { numeric: true });
+      });
     }
 
     return result;
@@ -159,7 +171,7 @@ export default function Catalog({ products }) {
         {/* Empty state */}
         {filteredProducts.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
-            <p className="text-5xl mb-6">🔍</p>
+            <Search className="w-12 h-12 text-gray-300 mb-5" />
             <h3 className="text-xl font-jakarta font-medium text-charcoal mb-2">Sin resultados</h3>
             <p className="text-sm text-gray-400 mb-8 max-w-sm">
               No encontramos productos que coincidan con tu búsqueda. Probá con otros filtros.

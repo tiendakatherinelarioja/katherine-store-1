@@ -140,6 +140,7 @@ export default function ProductFilters({
             className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-full text-sm focus:outline-none focus:border-charcoal focus:ring-1 focus:ring-charcoal transition-all appearance-none cursor-pointer text-gray-600 font-medium"
           >
             <option value="relevance">Relevancia</option>
+            <option value="newest">Más recientes / Nuevos</option>
             <option value="price-asc">Precio: menor a mayor</option>
             <option value="price-desc">Precio: mayor a menor</option>
             <option value="rating">Popularidad</option>
