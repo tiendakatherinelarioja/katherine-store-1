@@ -5,6 +5,7 @@ import Badge from '../../components/ui/Badge';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { compressToWebP } from '../../utils/imageProcessor';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import { supabase } from '../../services/supabaseClient';
 
 export default function InventoryPanel({
   products,
@@ -97,30 +98,43 @@ export default function InventoryPanel({
     try {
       const originalSize = file.size;
 
-      // 1. Process image using our Canvas compressToWebP utility
+      // 1. Process image using Canvas compressToWebP utility
       const webpBlob = await compressToWebP(file, { maxWidth: 800, maxHeight: 800, quality: 0.8 });
       const compressedSize = webpBlob.size;
 
-      // Convert compressed blob to Base64 so it persists in LocalStorage
-      const reader = new FileReader();
-      reader.readAsDataURL(webpBlob);
-      reader.onloadend = () => {
-        const base64data = reader.result;
-        setImagePreview(base64data);
-        setNewProduct((prev) => ({ ...prev, image: base64data }));
-        
-        // Calculate compression stats
-        const ratio = ((1 - compressedSize / originalSize) * 100).toFixed(1);
-        setCompressionRatio({
-          original: (originalSize / 1024).toFixed(1),
-          compressed: (compressedSize / 1024).toFixed(1),
-          ratio
+      // 2. Upload directly to Supabase Storage bucket 'productos'
+      const fileName = `producto-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.webp`;
+      const { error: uploadErr } = await supabase.storage
+        .from('productos')
+        .upload(fileName, webpBlob, {
+          contentType: 'image/webp',
+          upsert: true,
+          cacheControl: '31536000'
         });
-        setCompressing(false);
-      };
+
+      if (uploadErr) {
+        throw new Error('Error al subir la imagen a Storage: ' + uploadErr.message);
+      }
+
+      // 3. Obtain public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('productos')
+        .getPublicUrl(fileName);
+
+      setImagePreview(publicUrl);
+      setNewProduct((prev) => ({ ...prev, image: publicUrl }));
+
+      // Calculate compression stats
+      const ratio = ((1 - compressedSize / originalSize) * 100).toFixed(1);
+      setCompressionRatio({
+        original: (originalSize / 1024).toFixed(1),
+        compressed: (compressedSize / 1024).toFixed(1),
+        ratio
+      });
+      setCompressing(false);
     } catch (err) {
       console.error(err);
-      alert('Error al procesar la foto: ' + err.message);
+      alert('Error al procesar y subir la foto: ' + err.message);
       setCompressing(false);
     }
   };
