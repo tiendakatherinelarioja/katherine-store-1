@@ -8,7 +8,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 // New Home Components
 import HeroSection from '../../components/home/HeroSection';
-import PromoCountdownBanner from '../../components/home/PromoCountdownBanner';
 import CategoryMasonry from '../../components/home/CategoryMasonry';
 import ServiceHighlights from '../../components/home/ServiceHighlights';
 import MiniCategoryCarousel from '../../components/home/MiniCategoryCarousel';
@@ -123,9 +122,6 @@ export default function Home({ products }) {
 
   return (
     <div className="flex flex-col bg-white">
-      {/* 0. Top Promo Countdown Banner - 3D Text & Countdown */}
-      <PromoCountdownBanner />
-
       {/* 1. Hero Section - Premium Split Layout */}
       <HeroSection onExplore={navigateToCatalog} />
 

@@ -10,7 +10,6 @@ import Footer from './components/navigation/Footer';
 // UI and Cart Components
 import CartDrawer from './components/cart/CartDrawer';
 import AuthModal from './components/ui/AuthModal';
-import PromoModal from './components/ui/PromoModal';
 import Modal from './components/ui/Modal';
 import Button from './components/ui/Button';
 import Badge from './components/ui/Badge';
@@ -160,10 +159,7 @@ function AppContent() {
       {/* 5. Customer Auth Modal */}
       {view !== 'admin' && <AuthModal />}
 
-      {/* 6. Initial Entry Promo Modal */}
-      {view !== 'admin' && <PromoModal />}
-
-      {/* 7. Floating WhatsApp Button */}
+      {/* 6. Floating WhatsApp Button */}
       {view !== 'admin' && <FloatingWhatsApp />}
     </div>
   );
