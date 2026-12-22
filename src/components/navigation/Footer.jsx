@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useCart } from '../../context/CartContext';
 import { ShieldAlert, X, ArrowUpRight } from 'lucide-react';
+import { STORE_CONFIG, buildWhatsAppUrl } from '../../config/storeConfig';
 
 export default function Footer() {
   const { setView } = useCart();
@@ -39,7 +40,7 @@ export default function Footer() {
 
             {/* Instagram */}
             <a
-              href="https://www.instagram.com/katherine_larioja/"
+              href={STORE_CONFIG.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="group inline-flex items-center gap-3 text-xs font-bold text-alabaster/50 hover:text-alabaster transition-colors w-fit"
@@ -52,7 +53,7 @@ export default function Footer() {
                   <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
                 </svg>
               </div>
-              @katherine_larioja
+              {STORE_CONFIG.instagramHandle}
             </a>
           </div>
 
@@ -78,7 +79,7 @@ export default function Footer() {
             <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] text-alabaster/30">Atención al cliente</h4>
             <div className="flex flex-col gap-4">
               <a
-                href="https://wa.me/5493804918672"
+                href={buildWhatsAppUrl()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="group inline-flex items-center gap-3 text-sm font-medium text-alabaster/60 hover:text-alabaster transition-colors"
@@ -92,6 +93,9 @@ export default function Footer() {
                 WhatsApp directo
               </a>
               <p className="text-xs text-alabaster/30 max-w-xs leading-relaxed">
+                {STORE_CONFIG.storeAddress}
+              </p>
+              <p className="text-xs text-alabaster/30 max-w-xs leading-relaxed">
                 Lunes a Viernes de 9:00 a 20:00 hs. Sábados de 9:00 a 14:00 hs.
               </p>
             </div>
@@ -103,7 +107,7 @@ export default function Footer() {
       <div className="border-t border-alabaster/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-[11px] text-alabaster/30 font-medium">
-            © {new Date().getFullYear()} Katherine. Todos los derechos reservados.
+            &copy; {new Date().getFullYear()} {STORE_CONFIG.storeName}. Todos los derechos reservados.
           </p>
         </div>
       </div>

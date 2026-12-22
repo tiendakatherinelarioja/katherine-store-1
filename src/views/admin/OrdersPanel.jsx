@@ -2,8 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useOrders } from '../../hooks/useOrders';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
-import { Zap, Check, X, PhoneCall, Printer, ClipboardList, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, X, PhoneCall, Printer, ClipboardList, ChevronLeft } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import Pagination from '../../components/ui/Pagination';
+import { paginateItems } from '../../utils/pagination';
+import { escapeHtml, openSafeExternalUrl } from '../../utils/security';
+import { STORE_CONFIG, buildWhatsAppUrl } from '../../config/storeConfig';
 
 export default function OrdersPanel() {
   const { orders, loading, error, fetchOrders, updateOrderStatus } = useOrders({ subscribeRealtime: true });
@@ -23,15 +27,51 @@ export default function OrdersPanel() {
 
   const handleExportPDF = (order) => {
     const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert('No se pudo abrir la ventana de impresión. Verifica el bloqueador de ventanas emergentes.');
+      return;
+    }
+    printWindow.opener = null;
+
+    const safeOrderId = escapeHtml(order.id);
+    const safeShortId = escapeHtml(String(order.id).slice(-6));
+    const safeFecha = escapeHtml(order.fecha);
+    const safeCliente = escapeHtml(order.cliente);
+    const safeTelefono = escapeHtml(order.telefono);
+    const safeEmail = escapeHtml(order.email || '-');
+    const safeEnvio = escapeHtml(order.metodoEnvio === 'envio' ? 'A Domicilio' : 'Retiro en Local');
+    const safeDireccion = escapeHtml(order.direccion || '-');
+    const safeMetodoPago = escapeHtml(String(order.metodoPago || '').toUpperCase());
+    const safeTotal = escapeHtml(String(Math.round(Number(order.total) || 0)));
+    const safeStoreName = escapeHtml(STORE_CONFIG.storeName);
+    const safeLogoUrl = escapeHtml(`${window.location.origin}/logo.webp`);
+
+    const itemsRowsHtml = (order.items || []).map((item) => {
+      const unitPrice = Math.round(Number(item.price) || 0);
+      const qty = Number(item.quantity) || 0;
+      const subtotal = Math.round((Number(item.price) || 0) * qty);
+      return `
+        <tr>
+          <td>${escapeHtml(item.name)}</td>
+          <td>$${escapeHtml(String(unitPrice))}</td>
+          <td>${escapeHtml(String(qty))}</td>
+          <td>$${escapeHtml(String(subtotal))}</td>
+        </tr>
+      `;
+    }).join('');
+
     printWindow.document.write(`
-      <html>
+      <!doctype html>
+      <html lang="es">
         <head>
-          <title>Remito - Orden #${order.id.slice(-6)}</title>
+          <meta charset="UTF-8" />
+          <title>Remito - Orden #${safeShortId}</title>
           <style>
             body { font-family: 'Helvetica Neue', Arial, sans-serif; padding: 40px; color: #333; }
-            .header { border-bottom: 2px solid #eaeaea; padding-bottom: 20px; margin-bottom: 30px; }
-            .logo { font-size: 24px; font-weight: bold; color: #16a34a; }
-            .title { float: right; font-size: 20px; font-weight: bold; color: #4b5563; }
+            .header { border-bottom: 2px solid #eaeaea; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+            .logo { font-size: 20px; font-weight: bold; color: #16a34a; display: flex; align-items: center; gap: 10px; }
+            .logo img { height: 32px; object-fit: contain; }
+            .title { font-size: 20px; font-weight: bold; color: #4b5563; }
             .details { margin-bottom: 30px; font-size: 14px; line-height: 1.6; }
             .table { width: 100%; border-collapse: collapse; margin-top: 20px; }
             .table th, .table td { padding: 12px; border-bottom: 1px solid #eaeaea; text-align: left; }
@@ -40,21 +80,22 @@ export default function OrdersPanel() {
           </style>
         </head>
         <body>
-          <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="header">
             <div class="logo">
-              <img src="${window.location.origin}/logo.webp" style="height: 32px; object-fit: contain; vertical-align: middle;" onerror="this.style.display='none'; this.nextSibling.style.display='inline-block';" /><span style="display: none;">● Katherine</span>
+              <img src="${safeLogoUrl}" alt="${safeStoreName}" />
+              <span>${safeStoreName}</span>
             </div>
             <span class="title">REMITO DE PEDIDO</span>
           </div>
           <div class="details">
-            <strong>ID de Pedido:</strong> ${order.id}<br/>
-            <strong>Fecha:</strong> ${order.fecha}<br/>
-            <strong>Cliente:</strong> ${order.cliente}<br/>
-            <strong>Teléfono:</strong> ${order.telefono}<br/>
-            <strong>Email:</strong> ${order.email || '-'}<br/>
-            <strong>Envío:</strong> ${order.metodoEnvio === 'envio' ? 'A Domicilio' : 'Retiro en Local'}<br/>
-            <strong>Dirección:</strong> ${order.direccion}<br/>
-            <strong>Método de Pago:</strong> ${order.metodoPago.toUpperCase()}
+            <strong>ID de Pedido:</strong> ${safeOrderId}<br/>
+            <strong>Fecha:</strong> ${safeFecha}<br/>
+            <strong>Cliente:</strong> ${safeCliente}<br/>
+            <strong>Teléfono:</strong> ${safeTelefono}<br/>
+            <strong>Email:</strong> ${safeEmail}<br/>
+            <strong>Envío:</strong> ${safeEnvio}<br/>
+            <strong>Dirección:</strong> ${safeDireccion}<br/>
+            <strong>Método de Pago:</strong> ${safeMetodoPago}
           </div>
           <table class="table">
             <thead>
@@ -66,35 +107,36 @@ export default function OrdersPanel() {
               </tr>
             </thead>
             <tbody>
-              ${order.items.map(item => `
-                <tr>
-                  <td>${item.name}</td>
-                  <td>$${Math.round(item.price)}</td>
-                  <td>${item.quantity}</td>
-                  <td>$${Math.round(item.price * item.quantity)}</td>
-                </tr>
-              `).join('')}
+              ${itemsRowsHtml}
             </tbody>
           </table>
           <div class="total">
-            Total Neto: $${Math.round(order.total)}
+            Total Neto: $${safeTotal}
           </div>
-          <script>window.print();</script>
         </body>
       </html>
     `);
     printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
   };
 
   const handleWhatsAppContact = (order) => {
-    let text = `Hola ${order.cliente}! Te contacto desde Katherine sobre tu pedido *#${order.id.slice(-6)}* por un valor de *$${Math.round(order.total)}*. `;
+    let text = `Hola ${order.cliente}. Te contacto desde ${STORE_CONFIG.storeName} sobre tu pedido *#${String(order.id).slice(-6)}* por un valor de *$${Math.round(Number(order.total) || 0)}*. `;
     if (order.estado === 'pendiente') {
-      text += `Queremos coordinar el pago por ${order.metodoPago.toUpperCase()} y programar la entrega de tus productos.`;
+      text += `Queremos coordinar el pago por ${String(order.metodoPago || '').toUpperCase()} y programar la entrega de tus productos.`;
     } else if (order.estado === 'aceptado') {
-      text += `Tu pedido ha sido procesado con éxito y ya se encuentra en preparación!`;
+      text += 'Tu pedido ha sido procesado con éxito y ya se encuentra en preparación.';
     }
-    const whatsappUrl = `https://wa.me/${order.telefono.replace(/[^\d]/g, '')}?text=${encodeURIComponent(text)}`;
-    window.open(whatsappUrl, '_blank');
+    const cleanPhone = String(order.telefono || '').replace(/[^\d]/g, '');
+    if (!cleanPhone) {
+      alert('Este pedido no tiene un número de teléfono válido para WhatsApp.');
+      return;
+    }
+    const whatsappUrl = buildWhatsAppUrl(text, cleanPhone);
+    openSafeExternalUrl(whatsappUrl);
   };
 
   return (
@@ -129,10 +171,12 @@ export default function OrdersPanel() {
             No se han registrado pedidos en la base de datos aún.
           </div>
         ) : (() => {
-          // Pagination calculations
-          const totalPages = Math.ceil(orders.length / itemsPerPage);
-          const startIndex = (currentPage - 1) * itemsPerPage;
-          const paginatedOrders = orders.slice(startIndex, startIndex + itemsPerPage);
+          const {
+            items: paginatedOrders,
+            currentPage: safePage,
+            totalPages,
+            totalItems
+          } = paginateItems(orders, currentPage, itemsPerPage);
 
           return (
             <div className="divide-y divide-gray-100">
@@ -180,39 +224,15 @@ export default function OrdersPanel() {
               })}
 
               {/* Pagination Controls */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-gray-100 pt-4 mt-4 shrink-0">
-                  <span className="text-xxs text-gray-400 font-bold uppercase tracking-wider">
-                    Página {currentPage} de {totalPages} ({orders.length} pedidos)
-                  </span>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                      disabled={currentPage === 1}
-                      className={`p-1.5 border rounded-lg transition-colors cursor-pointer bg-white ${
-                        currentPage === 1
-                          ? 'border-gray-100 text-gray-300 cursor-not-allowed'
-                          : 'border-gray-250 text-gray-650 hover:bg-gray-50'
-                      }`}
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                      disabled={currentPage === totalPages}
-                      className={`p-1.5 border rounded-lg transition-colors cursor-pointer bg-white ${
-                        currentPage === totalPages
-                          ? 'border-gray-100 text-gray-300 cursor-not-allowed'
-                          : 'border-gray-250 text-gray-650 hover:bg-gray-50'
-                      }`}
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
+              <Pagination
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                totalItems={totalItems}
+                itemsPerPage={itemsPerPage}
+                variant="admin"
+                itemLabel="pedidos"
+              />
             </div>
           );
         })()}

@@ -83,7 +83,6 @@ export default function Login() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@katherine.com"
               required
               className="pl-2"
             />
@@ -95,7 +94,6 @@ export default function Login() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
               required
               className="pl-2"
             />

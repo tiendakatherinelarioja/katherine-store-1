@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { useCart } from '../context/CartContext';
 import { sendEmailNotification, formatOrderEmailHtml } from '../services/emailService';
+import { escapeHtml } from '../utils/security';
+import { STORE_CONFIG } from '../config/storeConfig';
 
 export function useOrders({ subscribeRealtime = false } = {}) {
   const [orders, setOrders] = useState([]);
@@ -69,12 +71,17 @@ export function useOrders({ subscribeRealtime = false } = {}) {
       setError(null);
 
       // Structure data as required by Postgres JSONB
+      const resolvedDireccion = clienteInfo.metodoEnvio === 'envio'
+        ? clienteInfo.direccion
+        : 'Retiro en local';
+
       const cliente_info = {
         nombre: clienteInfo.nombre,
         apellido: clienteInfo.apellido,
         telefono: clienteInfo.telefono,
         email: clienteInfo.email || null,
-        direccion: clienteInfo.metodoEnvio === 'envio' ? clienteInfo.direccion : 'Retiro en local',
+        direccion: resolvedDireccion,
+        direccion_fisica: resolvedDireccion,
         metodo_pago: clienteInfo.metodoPago === 'efectivo' ? 'efectivo_retiro' : clienteInfo.metodoPago,
         metodo_envio: clienteInfo.metodoEnvio,
         cupon_codigo: clienteInfo.cupon_codigo || null,
@@ -123,21 +130,23 @@ export function useOrders({ subscribeRealtime = false } = {}) {
         }
 
         const adminEmailHtml = formatOrderEmailHtml(orderSummary);
-        const adminEmailAddress = import.meta.env.VITE_ADMIN_EMAIL || 'admin@katherine.com';
+        const adminEmailAddress = STORE_CONFIG.adminEmail;
 
-        // Notify Admin
-        sendEmailNotification({
-          to: adminEmailAddress,
-          subject: `🛒 Nuevo Pedido Katherine Store - Cliente: ${cliente_info.nombre}`,
-          html: adminEmailHtml
-        });
+        // Notify Admin only if VITE_ADMIN_EMAIL is configured
+        if (adminEmailAddress) {
+          sendEmailNotification({
+            to: adminEmailAddress,
+            subject: `Nuevo Pedido ${STORE_CONFIG.storeName} - Cliente: ${cliente_info.nombre}`,
+            html: adminEmailHtml
+          });
+        }
 
         // Notify Client
         if (cliente_info.email) {
           const clientEmailHtml = formatOrderEmailHtml(orderSummary);
           sendEmailNotification({
             to: cliente_info.email,
-            subject: `✨ Gracias por tu compra en Katherine Store!`,
+            subject: `Gracias por tu compra en ${STORE_CONFIG.storeName}`,
             html: clientEmailHtml
           });
         }
@@ -177,21 +186,27 @@ export function useOrders({ subscribeRealtime = false } = {}) {
         };
 
         const emailHtml = formatOrderEmailHtml(orderSummary);
-        const adminEmailAddress = import.meta.env.VITE_ADMIN_EMAIL || 'admin@katherine.com';
+        const adminEmailAddress = STORE_CONFIG.adminEmail;
+        const safeCliente = escapeHtml(orderSummary.cliente);
+        const safeEstadoUpper = escapeHtml(String(nuevoEstado || '').toUpperCase());
+        const safeEstado = escapeHtml(nuevoEstado);
+        const shortOrderId = String(pedidoId).slice(-6);
 
-        // Send Email notification to Admin
-        sendEmailNotification({
-          to: adminEmailAddress,
-          subject: `🔔 Cambio de Estado Pedido #${pedidoId.slice(-6)} - Katherine Store`,
-          html: `<p>El pedido del cliente <strong>${orderSummary.cliente}</strong> ha sido cambiado a: <strong>${nuevoEstado.toUpperCase()}</strong>.</p>${emailHtml}`
-        });
+        // Send Email notification to Admin only if configured
+        if (adminEmailAddress) {
+          sendEmailNotification({
+            to: adminEmailAddress,
+            subject: `Cambio de Estado Pedido #${shortOrderId} - ${STORE_CONFIG.storeName}`,
+            html: `<p>El pedido del cliente <strong>${safeCliente}</strong> ha sido cambiado a: <strong>${safeEstadoUpper}</strong>.</p>${emailHtml}`
+          });
+        }
 
         // Send Email notification to Client
         if (orderSummary.email) {
           sendEmailNotification({
             to: orderSummary.email,
-            subject: `📦 Actualización de tu pedido en Katherine Store - #${pedidoId.slice(-6)}`,
-            html: `<p>Hola ${orderSummary.cliente}, te informamos que tu pedido ha sido actualizado al estado: <strong style="text-transform: uppercase; color: #16a34a;">${nuevoEstado}</strong>.</p>${emailHtml}`
+            subject: `Actualización de tu pedido en ${STORE_CONFIG.storeName} - #${shortOrderId}`,
+            html: `<p>Hola ${safeCliente}, te informamos que tu pedido ha sido actualizado al estado: <strong style="text-transform: uppercase; color: #16a34a;">${safeEstado}</strong>.</p>${emailHtml}`
           });
         }
       }

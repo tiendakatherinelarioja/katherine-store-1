@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useOrders } from '../../hooks/useOrders';
-import { useCart } from '../../context/CartContext';
 import {
   TrendingUp,
   ShoppingBag,
@@ -8,13 +7,11 @@ import {
   DollarSign,
   Package,
   FileSpreadsheet,
-  RefreshCw,
-  Layers
+  AlertTriangle
 } from 'lucide-react';
 
 export default function AnalyticsPanel({ products, onTabChange }) {
   const { orders, fetchOrders } = useOrders();
-  const { userRole } = useCart();
   const [stats, setStats] = useState({
     totalSales: 0,
     ordersCount: 0,

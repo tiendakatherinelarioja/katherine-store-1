@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { useWebDiscount } from '../hooks/useWebDiscount';
 
@@ -6,12 +6,33 @@ const CartContext = createContext();
 
 export function CartProvider({ children }) {
   const [cart, setCart] = useState(() => {
-    const saved = localStorage.getItem('katherine_cart');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('katherine_cart');
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((item) => item && item.id !== undefined && item.id !== null)
+        .map((item) => ({
+          id: item.id,
+          nombre: typeof item.nombre === 'string' ? item.nombre : '',
+          precio: Number.isFinite(parseFloat(item.precio)) ? parseFloat(item.precio) : 0,
+          imagen_url: typeof item.imagen_url === 'string' ? item.imagen_url : '',
+          cantidad: Math.max(1, parseInt(item.cantidad, 10) || 1),
+          categoria: typeof item.categoria === 'string' ? item.categoria : '',
+          subcategoria: typeof item.subcategoria === 'string' ? item.subcategoria : '',
+          stock: typeof item.stock === 'number' && Number.isFinite(item.stock) ? item.stock : undefined
+        }));
+    } catch {
+      return [];
+    }
   });
+
+  // Applied promo coupon shared across CartDrawer, Cart view and Checkout
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   
   // Navigation states for client views & admin layout
-  const [view, setView] = useState('home'); // 'home' | 'catalog' | 'checkout' | 'login' | 'admin'
+  const [view, setView] = useState('home'); // 'home' | 'catalog' | 'cart' | 'checkout' | 'login' | 'admin'
   const [adminTab, setAdminTab] = useState('analytics'); // Default view for admin dashboard: 'analytics' (estadísticas)
   const [selectedProduct, setSelectedProduct] = useState(null); // For detail modals
   const [categoryFilter, setCategoryFilter] = useState('Todos');
@@ -25,8 +46,32 @@ export function CartProvider({ children }) {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState('login'); // 'login' | 'register' | 'profile'
 
+  // Minimalist Cart Toast State
+  const [cartToast, setCartToast] = useState(null);
+  const toastTimeoutRef = useRef(null);
+
+  const dismissCartToast = useCallback(() => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = null;
+    }
+    setCartToast(null);
+  }, []);
+
   useEffect(() => {
-    localStorage.setItem('katherine_cart', JSON.stringify(cart));
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('katherine_cart', JSON.stringify(cart));
+    } catch {
+      // Ignore storage write errors in restricted browsing modes
+    }
   }, [cart]);
 
   // Dynamic user role resolving function
@@ -246,26 +291,69 @@ export function CartProvider({ children }) {
   };
 
   const addToCart = (product, quantity = 1) => {
+    const safeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
+    const productStock =
+      typeof product.stock === 'number' && Number.isFinite(product.stock)
+        ? product.stock
+        : undefined;
+    const productCategory = product.category || product.categoria || '';
+    const productSubcategory = product.subcategory || product.subcategoria || '';
+
     setCart((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
+        const resolvedStock = productStock !== undefined ? productStock : existing.stock;
+        const desiredQty = existing.cantidad + safeQuantity;
+        const nextQty =
+          typeof resolvedStock === 'number' && resolvedStock > 0
+            ? Math.min(desiredQty, resolvedStock)
+            : desiredQty;
+
         return prev.map((item) =>
           item.id === product.id
-            ? { ...item, cantidad: item.cantidad + quantity }
+            ? {
+                ...item,
+                cantidad: nextQty,
+                categoria: productCategory || item.categoria || '',
+                subcategoria: productSubcategory || item.subcategoria || '',
+                stock: resolvedStock
+              }
             : item
         );
       }
-      
+
+      const initialQty =
+        typeof productStock === 'number' && productStock > 0
+          ? Math.min(safeQuantity, productStock)
+          : safeQuantity;
+
       const newItem = {
         id: product.id,
         nombre: product.name || product.nombre || '',
         precio: parseFloat(product.price || product.precio || 0),
         imagen_url: product.image_url || product.image || '',
-        cantidad: quantity
+        cantidad: initialQty,
+        categoria: productCategory,
+        subcategoria: productSubcategory,
+        stock: productStock
       };
 
       return [...prev, newItem];
     });
+
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    setCartToast({
+      id: Date.now() + Math.random(),
+      name: product.name || product.nombre || 'Producto',
+      quantity: safeQuantity,
+      image: product.image_url || product.image || ''
+    });
+    toastTimeoutRef.current = setTimeout(() => {
+      setCartToast(null);
+      toastTimeoutRef.current = null;
+    }, 3200);
   };
 
   const removeFromCart = (id) => {
@@ -273,19 +361,30 @@ export function CartProvider({ children }) {
   };
 
   const updateQuantity = (id, cantidad) => {
-    if (cantidad <= 0) {
+    const parsedQty = parseInt(cantidad, 10);
+    if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
       removeFromCart(id);
       return;
     }
     setCart((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, cantidad } : item
-      )
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        const nextQty =
+          typeof item.stock === 'number' && item.stock > 0
+            ? Math.min(parsedQty, item.stock)
+            : parsedQty;
+        return { ...item, cantidad: nextQty };
+      })
     );
+  };
+
+  const clearAppliedCoupon = () => {
+    setAppliedCoupon(null);
   };
 
   const clearCart = () => {
     setCart([]);
+    setAppliedCoupon(null);
   };
 
   // Web global discount hook integration
@@ -301,8 +400,22 @@ export function CartProvider({ children }) {
 
   const cartTotal = cart.reduce((total, item) => total + item.precio * item.cantidad, 0);
   const cartCount = cart.reduce((count, item) => count + item.cantidad, 0);
-  const webDiscountAmount = calculateWebDiscount(cartTotal);
+  const webDiscountAmount = isWebDiscountActive ? calculateWebDiscount(cartTotal) : 0;
   const cartTotalWithWebDiscount = Math.max(0, cartTotal - webDiscountAmount);
+
+  const couponDiscountAmount =
+    appliedCoupon && cartTotalWithWebDiscount > 0
+      ? Math.min(
+          cartTotalWithWebDiscount,
+          appliedCoupon.tipo === 'porcentaje'
+            ? cartTotalWithWebDiscount *
+                (Math.min(100, Math.max(0, parseFloat(appliedCoupon.valor) || 0)) / 100)
+            : Math.max(0, parseFloat(appliedCoupon.valor) || 0)
+        )
+      : 0;
+
+  const totalDiscountAmount = webDiscountAmount + couponDiscountAmount;
+  const finalTotal = Math.max(0, cartTotal - totalDiscountAmount);
 
   return (
     <CartContext.Provider
@@ -314,6 +427,14 @@ export function CartProvider({ children }) {
         clearCart,
         cartTotal,
         cartCount,
+        cartToast,
+        dismissCartToast,
+        appliedCoupon,
+        setAppliedCoupon,
+        clearAppliedCoupon,
+        couponDiscountAmount,
+        totalDiscountAmount,
+        finalTotal,
         webDiscountConfig,
         webDiscountLoading,
         webDiscountError,

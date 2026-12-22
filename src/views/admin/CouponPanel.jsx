@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Badge from '../../components/ui/Badge';
-import { Tag, Plus, Trash2, Ticket, ChevronLeft, ChevronRight, Globe, Calendar, Check, Save, AlertCircle, Sparkles } from 'lucide-react';
+import Pagination from '../../components/ui/Pagination';
+import { paginateItems } from '../../utils/pagination';
+import { Tag, Plus, Trash2, Ticket, Globe, Calendar, Check, Save } from 'lucide-react';
 import { useCoupons } from '../../hooks/useCoupons';
 import { useWebDiscount } from '../../hooks/useWebDiscount';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
@@ -12,8 +14,7 @@ export default function CouponPanel() {
   const {
     config: webDiscountConfig,
     loading: webDiscountLoading,
-    updateConfig: updateWebDiscountConfig,
-    isDiscountActive
+    updateConfig: updateWebDiscountConfig
   } = useWebDiscount();
 
   const [activeTab, setActiveTab] = useState('web-discount'); // 'web-discount' | 'coupons'
@@ -32,22 +33,22 @@ export default function CouponPanel() {
 
   const [webDiscountSavedMessage, setWebDiscountSavedMessage] = useState(false);
   const [webDiscountSaving, setWebDiscountSaving] = useState(false);
+  const [syncedWebDiscountConfig, setSyncedWebDiscountConfig] = useState(null);
 
   // Sync state when config loads
-  useEffect(() => {
-    if (webDiscountConfig) {
-      setWebDiscountState({
-        activo: Boolean(webDiscountConfig.activo),
-        tipo: webDiscountConfig.tipo || 'porcentaje',
-        valor: webDiscountConfig.valor !== undefined ? webDiscountConfig.valor : 10,
-        titulo: webDiscountConfig.titulo || 'Descuento Exclusivo Compra Web',
-        descripcion: webDiscountConfig.descripcion || '',
-        con_fechas: Boolean(webDiscountConfig.con_fechas),
-        fecha_inicio: webDiscountConfig.fecha_inicio ? webDiscountConfig.fecha_inicio.substring(0, 16) : '',
-        fecha_fin: webDiscountConfig.fecha_fin ? webDiscountConfig.fecha_fin.substring(0, 16) : ''
-      });
-    }
-  }, [webDiscountConfig]);
+  if (webDiscountConfig && webDiscountConfig !== syncedWebDiscountConfig) {
+    setSyncedWebDiscountConfig(webDiscountConfig);
+    setWebDiscountState({
+      activo: Boolean(webDiscountConfig.activo),
+      tipo: webDiscountConfig.tipo || 'porcentaje',
+      valor: webDiscountConfig.valor !== undefined ? webDiscountConfig.valor : 10,
+      titulo: webDiscountConfig.titulo || 'Descuento Exclusivo Compra Web',
+      descripcion: webDiscountConfig.descripcion || '',
+      con_fechas: Boolean(webDiscountConfig.con_fechas),
+      fecha_inicio: webDiscountConfig.fecha_inicio ? webDiscountConfig.fecha_inicio.substring(0, 16) : '',
+      fecha_fin: webDiscountConfig.fecha_fin ? webDiscountConfig.fecha_fin.substring(0, 16) : ''
+    });
+  }
 
   const handleSaveWebDiscount = async (e) => {
     e.preventDefault();
@@ -136,9 +137,16 @@ export default function CouponPanel() {
     }
   };
 
-  const totalPages = Math.ceil(coupons.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedCoupons = coupons.slice(startIndex, startIndex + itemsPerPage);
+  const pagination = useMemo(
+    () => paginateItems(coupons, currentPage, itemsPerPage),
+    [coupons, currentPage, itemsPerPage]
+  );
+
+  if (currentPage !== pagination.currentPage) {
+    setCurrentPage(pagination.currentPage);
+  }
+
+  const paginatedCoupons = pagination.items;
 
   const getPromoStatusBadge = () => {
     if (!webDiscountState.activo) {
@@ -494,37 +502,15 @@ export default function CouponPanel() {
           </div>
 
           {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-gray-100 pt-4 mt-4 shrink-0">
-              <span className="text-xxs text-gray-400 font-bold uppercase tracking-wider">
-                Página {currentPage} de {totalPages} ({coupons.length} cupones)
-              </span>
-              <div className="flex gap-1.5">
-                <button
-                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                  disabled={currentPage === 1}
-                  className={`p-1.5 border rounded-lg transition-colors cursor-pointer ${
-                    currentPage === 1
-                      ? 'border-gray-100 text-gray-300 cursor-not-allowed'
-                      : 'border-gray-200 text-gray-650 hover:bg-gray-50'
-                  }`}
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                  disabled={currentPage === totalPages}
-                  className={`p-1.5 border rounded-lg transition-colors cursor-pointer ${
-                    currentPage === totalPages
-                      ? 'border-gray-100 text-gray-300 cursor-not-allowed'
-                      : 'border-gray-200 text-gray-650 hover:bg-gray-50'
-                  }`}
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            onPageChange={setCurrentPage}
+            totalItems={pagination.totalItems}
+            itemsPerPage={itemsPerPage}
+            variant="admin"
+            itemLabel="cupones"
+          />
 
           {/* Delete Confirmation Modal */}
           <ConfirmDialog

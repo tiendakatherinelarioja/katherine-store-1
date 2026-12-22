@@ -1,20 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useCart } from '../../context/CartContext';
 import { useAnnouncements } from '../../hooks/useAnnouncements';
+import { useSeasonalHero } from '../../hooks/useSeasonalHero';
 import ProductCard from '../../components/product/ProductCard';
-import { ChevronRight, Megaphone, Tag, Award, Sparkles } from 'lucide-react';
+import { ChevronRight, Megaphone, Award, Sparkles } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
 import { motion, AnimatePresence } from 'framer-motion';
+import { openSafeExternalUrl, sanitizeExternalUrl, safeJsonParse } from '../../utils/security';
 
-// New Home Components
+// Home Components (HeroSection original intacto; ChristmasHero cargado bajo demanda con lazy)
 import HeroSection from '../../components/home/HeroSection';
 import CategoryMasonry from '../../components/home/CategoryMasonry';
 import ServiceHighlights from '../../components/home/ServiceHighlights';
 import MiniCategoryCarousel from '../../components/home/MiniCategoryCarousel';
 
+const ChristmasHero = lazy(() => import('../../components/home/ChristmasHero'));
+
 export default function Home({ products }) {
   const { setView, setCategoryFilter } = useCart();
   const { announcements } = useAnnouncements();
+  const { config: seasonalHeroConfig, isHeroActive: isSeasonalHeroActive } = useSeasonalHero();
 
   // Announcements Banner States
   const [currentAnnIndex, setCurrentAnnIndex] = useState(0);
@@ -37,19 +42,15 @@ export default function Home({ products }) {
 
   // Fetch sales counts for dynamic Best Sellers (Destacados) with local cache
   const [salesCounts, setSalesCounts] = useState(() => {
-    try {
-      const cached = sessionStorage.getItem('katherine_sales_counts_cache');
-      return cached ? JSON.parse(cached) : {};
-    } catch {
-      return {};
-    }
+    const parsed = safeJsonParse(sessionStorage.getItem('katherine_sales_counts_cache'), {});
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   });
 
   useEffect(() => {
     const fetchSalesCounts = async () => {
       try {
-        const cached = sessionStorage.getItem('katherine_sales_counts_cache');
-        if (cached) return; // Keep cached counts for session
+        const cached = safeJsonParse(sessionStorage.getItem('katherine_sales_counts_cache'), null);
+        if (cached && typeof cached === 'object' && !Array.isArray(cached)) return; // Keep cached counts for session
 
         const { data, error } = await supabase
           .from('detalles_pedido')
@@ -122,8 +123,14 @@ export default function Home({ products }) {
 
   return (
     <div className="flex flex-col bg-white">
-      {/* 1. Hero Section - Premium Split Layout */}
-      <HeroSection onExplore={navigateToCatalog} />
+      {/* 1. Hero Section - Original intacto o Hero Estacional (lazy) cuando esta activo */}
+      {isSeasonalHeroActive ? (
+        <Suspense fallback={<HeroSection onExplore={navigateToCatalog} />}>
+          <ChristmasHero onExplore={navigateToCatalog} config={seasonalHeroConfig} />
+        </Suspense>
+      ) : (
+        <HeroSection onExplore={navigateToCatalog} />
+      )}
 
       {/* 2. Announcement Banner — full-width strip below Hero */}
       {activeAnnouncements.length > 0 && (
@@ -146,36 +153,50 @@ export default function Home({ products }) {
             )}
 
             {/* Announcement text */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentAnnIndex}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.35, ease: 'easeInOut' }}
-                className="flex items-center justify-center gap-2.5"
-              >
-                <Megaphone className="w-3.5 h-3.5 text-gold shrink-0" />
-                <span className="text-[12px] font-semibold text-alabaster/90 tracking-wide">
-                  {activeAnnouncements[currentAnnIndex].texto}
-                </span>
-                {activeAnnouncements[currentAnnIndex].link &&
-                  activeAnnouncements[currentAnnIndex].link !== '#' && (
-                  <button
-                    onClick={() => {
-                      if (activeAnnouncements[currentAnnIndex].link.startsWith('http')) {
-                        window.open(activeAnnouncements[currentAnnIndex].link, '_blank');
-                      } else {
-                        navigateToCatalog('Todos');
-                      }
-                    }}
-                    className="text-[11px] font-bold text-gold border-b border-gold/40 hover:border-gold pb-px transition-colors cursor-pointer shrink-0"
+            {(() => {
+              const safeAnnIndex = currentAnnIndex % activeAnnouncements.length;
+              const currentAnnouncement = activeAnnouncements[safeAnnIndex];
+              const rawLink = (currentAnnouncement?.link || '').trim();
+              const safeExternalLink = sanitizeExternalUrl(rawLink);
+              const isInternalCatalogLink =
+                Boolean(rawLink) &&
+                rawLink !== '#' &&
+                !rawLink.includes(':');
+
+              return (
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={safeAnnIndex}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.35, ease: 'easeInOut' }}
+                    className="flex items-center justify-center gap-2.5"
                   >
-                    Ver más →
-                  </button>
-                )}
-              </motion.div>
-            </AnimatePresence>
+                    <Megaphone className="w-3.5 h-3.5 text-gold shrink-0" />
+                    <span className="text-[12px] font-semibold text-alabaster/90 tracking-wide">
+                      {currentAnnouncement.texto}
+                    </span>
+                    {(safeExternalLink || isInternalCatalogLink) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (safeExternalLink) {
+                            openSafeExternalUrl(safeExternalLink);
+                          } else {
+                            navigateToCatalog('Todos');
+                          }
+                        }}
+                        className="text-[11px] font-bold text-gold border-b border-gold/40 hover:border-gold pb-px transition-colors cursor-pointer shrink-0 inline-flex items-center gap-0.5"
+                      >
+                        Ver más
+                        <ChevronRight className="w-3 h-3" />
+                      </button>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              );
+            })()}
 
             {/* Nav arrows (when multiple) */}
             {activeAnnouncements.length > 1 && (

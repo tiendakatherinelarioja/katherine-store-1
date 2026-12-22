@@ -1,20 +1,6 @@
 import { supabase } from './supabaseClient';
-
-/**
- * Escapes HTML special characters to prevent XSS / HTML injection in email templates.
- * Must be applied to ALL user-controlled values before inserting into HTML strings.
- * @param {*} text - Value to escape
- * @returns {string} - Safely escaped string
- */
-function escapeHtml(text) {
-  if (text === null || text === undefined) return '';
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
+import { escapeHtml } from '../utils/security';
+import { STORE_CONFIG } from '../config/storeConfig';
 
 /**
  * Sends an email notification using the Supabase Edge Function 'send-email'.
@@ -100,7 +86,7 @@ export function formatOrderEmailHtml(order) {
       </div>
 
       <p style="font-size: 11px; color: #9ca3af; text-align: center; margin-top: 40px; border-top: 1px solid #e5e7eb; padding-top: 20px;">
-        Este es un correo automático enviado por Katherine Store. Para coordinar el pago o la entrega, responda a este correo o póngase en contacto vía WhatsApp.
+        Este es un correo automático enviado por ${escapeHtml(STORE_CONFIG.storeName)}. Para coordinar el pago o la entrega, responda a este correo o póngase en contacto vía WhatsApp.
       </p>
     </div>
   `;
