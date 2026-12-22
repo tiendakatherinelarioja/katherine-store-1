@@ -112,6 +112,50 @@ export default function AnnouncementsPanel() {
     }));
   };
 
+  const buildHeroPayload = (form) => ({
+    ...form,
+    fecha_inicio:
+      form.con_fechas && form.fecha_inicio
+        ? new Date(form.fecha_inicio).toISOString()
+        : null,
+    fecha_fin:
+      form.con_fechas && form.fecha_fin
+        ? new Date(form.fecha_fin).toISOString()
+        : null
+  });
+
+  const handleToggleHeroActive = async (nextActive) => {
+    setHeroFormError('');
+    setHeroSavedMsg(false);
+
+    if (nextActive && heroForm.con_fechas) {
+      if (!heroForm.fecha_inicio || !heroForm.fecha_fin) {
+        setHeroFormError('Si activás el modo por fechas, debés indicar inicio y fin.');
+        return;
+      }
+      if (new Date(heroForm.fecha_inicio) >= new Date(heroForm.fecha_fin)) {
+        setHeroFormError('La fecha de fin debe ser posterior a la fecha de inicio.');
+        return;
+      }
+    }
+
+    const previousForm = heroForm;
+    const nextForm = { ...heroForm, activo: nextActive };
+    setHeroForm(nextForm);
+    setHeroSaving(true);
+
+    const res = await updateHeroConfig(buildHeroPayload(nextForm));
+    setHeroSaving(false);
+
+    if (res.success) {
+      setHeroSavedMsg(true);
+      setTimeout(() => setHeroSavedMsg(false), 3500);
+    } else {
+      setHeroForm(previousForm);
+      setHeroFormError(res.error || 'No se pudo guardar el estado del Hero Estacional.');
+    }
+  };
+
   const handleSaveSeasonalHero = async (e) => {
     e.preventDefault();
     setHeroFormError('');
@@ -129,15 +173,7 @@ export default function AnnouncementsPanel() {
     }
 
     setHeroSaving(true);
-    const payload = {
-      ...heroForm,
-      fecha_inicio: heroForm.con_fechas
-        ? new Date(heroForm.fecha_inicio).toISOString()
-        : null,
-      fecha_fin: heroForm.con_fechas ? new Date(heroForm.fecha_fin).toISOString() : null
-    };
-
-    const res = await updateHeroConfig(payload);
+    const res = await updateHeroConfig(buildHeroPayload(heroForm));
     setHeroSaving(false);
 
     if (res.success) {
@@ -423,17 +459,33 @@ export default function AnnouncementsPanel() {
                 <input
                   type="checkbox"
                   checked={heroForm.activo}
-                  onChange={(e) =>
-                    setHeroForm((prev) => ({ ...prev, activo: e.target.checked }))
-                  }
+                  disabled={heroSaving || heroLoading}
+                  onChange={(e) => handleToggleHeroActive(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-14 h-7 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-emerald-600" />
+                <div className="w-14 h-7 bg-gray-200 peer-focus:outline-none rounded-full peer peer-disabled:opacity-60 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-emerald-600" />
                 <span className="ml-3 text-xs font-bold text-gray-800">
-                  {heroForm.activo ? 'Activado' : 'Desactivado'}
+                  {heroSaving
+                    ? 'Guardando...'
+                    : heroForm.activo
+                      ? 'Activado'
+                      : 'Desactivado'}
                 </span>
               </label>
             </div>
+
+            {heroFormError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-bold text-red-700">
+                {heroFormError}
+              </div>
+            )}
+
+            {heroSavedMsg && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-700 flex items-center gap-1.5">
+                <Check className="w-4 h-4 shrink-0" />
+                Configuración del Hero Estacional guardada correctamente.
+              </div>
+            )}
 
             {/* Season selector & texts */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-6 rounded-2xl border border-gray-200">

@@ -24,6 +24,13 @@ function buildSelectMock(response) {
         maybeSingle: vi.fn().mockResolvedValue(response)
       }))
     })),
+    update: vi.fn(() => ({
+      eq: vi.fn(() => ({
+        select: vi.fn(() => ({
+          maybeSingle: vi.fn().mockResolvedValue(response)
+        }))
+      }))
+    })),
     upsert: vi.fn(() => ({
       select: vi.fn(() => ({
         single: vi.fn().mockResolvedValue(response)

@@ -244,13 +244,27 @@ export function useSeasonalHero({ bypassCache = false } = {}) {
         updated_at: new Date().toISOString()
       };
 
-      const { data, error: upsertErr } = await supabase
-        .from('configuracion_hero_estacional')
-        .upsert(payload)
-        .select()
-        .single();
+      const updateFields = { ...payload };
+      delete updateFields.id;
 
-      if (upsertErr) throw upsertErr;
+      let { data, error: saveErr } = await supabase
+        .from('configuracion_hero_estacional')
+        .update(updateFields)
+        .eq('id', 1)
+        .select()
+        .maybeSingle();
+
+      if (!saveErr && !data) {
+        const upsertRes = await supabase
+          .from('configuracion_hero_estacional')
+          .upsert(payload)
+          .select()
+          .single();
+        data = upsertRes.data;
+        saveErr = upsertRes.error;
+      }
+
+      if (saveErr) throw saveErr;
 
       const saved = { ...DEFAULT_SEASONAL_HERO_CONFIG, ...(data || payload) };
       setConfig(saved);
