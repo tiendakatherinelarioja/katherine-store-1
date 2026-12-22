@@ -20,6 +20,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 // Views - Lazy-loaded on-demand as the user navigates
 const Catalog = lazy(() => import('./views/client/Catalog'));
+const Cart = lazy(() => import('./views/client/Cart'));
 const Checkout = lazy(() => import('./views/client/Checkout'));
 const Login = lazy(() => import('./views/client/Login'));
 const HowToBuy = lazy(() => import('./views/client/HowToBuy'));
@@ -109,16 +110,9 @@ function AppContent() {
                   <Home products={clientProducts} />
                 )
               )}
-              {view === 'catalog' && (
-                clientProductsLoading ? (
-                  <div className="flex justify-center items-center py-20"><span className="text-gray-500 font-bold animate-pulse">Cargando catálogo...</span></div>
-                ) : clientProductsError ? (
-                  <div className="text-center py-20 text-red-500 font-bold">{clientProductsError}</div>
-                ) : (
-                  <Catalog products={clientProducts} />
-                )
-              )}
+              {view === 'catalog' && <Catalog products={clientProducts} />}
               {view === 'product-detail' && <ProductDetail />}
+              {view === 'cart' && <Cart />}
               {view === 'checkout' && <Checkout />}
               {view === 'login' && <Login />}
               {view === 'howtobuy' && <HowToBuy />}

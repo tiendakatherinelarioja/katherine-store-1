@@ -19,6 +19,8 @@ import {
   User,
   Mail
 } from 'lucide-react';
+import { buildWhatsAppUrl } from '../../config/storeConfig';
+import { sanitizeText, validateEmail } from '../../utils/security';
 
 export default function MyOrders() {
   const { setView, user } = useCart();
@@ -70,15 +72,24 @@ export default function MyOrders() {
       metodoEnvio: o.metodo_envio,
       estado: o.estado || 'pendiente',
       fecha: new Date(o.created_at).toLocaleDateString(),
+      createdAt: o.created_at,
       items,
       total
     };
   }, []);
 
   const fetchClientOrders = async (targetEmail) => {
-    const cleanEmail = targetEmail ? targetEmail.trim().toLowerCase() : '';
+    const cleanEmail = sanitizeText(targetEmail || '', 120).toLowerCase();
 
-    if (!cleanEmail) return;
+    if (!cleanEmail) {
+      setError('Ingresa un correo electrónico para buscar tus pedidos.');
+      return;
+    }
+
+    if (!validateEmail(cleanEmail)) {
+      setError('El formato del correo electrónico no es válido.');
+      return;
+    }
 
     setLoading(true);
     setError('');
@@ -93,8 +104,8 @@ export default function MyOrders() {
       if (fetchErr) throw fetchErr;
 
       const normalized = (data || []).map(normalizeOrder);
-      // Sort by date descending
-      normalized.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+      // Sort by raw ISO timestamp descending
+      normalized.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
       setOrders(normalized);
       if (cleanEmail) {
@@ -185,7 +196,7 @@ export default function MyOrders() {
       {/* Email input form if not logged in / no email saved */}
       {!savedEmail && !user ? (
         <div className="bg-white border border-gray-100 p-8 rounded-3xl shadow-lg max-w-md mx-auto">
-          <form onSubmit={handleSearchSubmit} className="space-y-6">
+          <form onSubmit={handleSearchSubmit} noValidate className="space-y-6">
             <div className="text-center mb-4">
               <div className="w-12 h-12 bg-zinc-50 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-gray-100">
                 <Search className="w-6 h-6 text-gray-500" />
@@ -198,8 +209,13 @@ export default function MyOrders() {
               label="Correo Electrónico"
               type="email"
               value={searchEmail}
-              onChange={(e) => setSearchEmail(e.target.value)}
+              onChange={(e) => {
+                setSearchEmail(e.target.value);
+                if (error) setError('');
+              }}
               placeholder="Ej: maria@ejemplo.com"
+              error={error}
+              maxLength={120}
               required
               helperText="Utiliza el mismo email con el que completaste tu pedido."
             />
@@ -352,7 +368,9 @@ export default function MyOrders() {
                       {/* Contact admin button for this order */}
                       <div className="mt-6 pt-4 border-t border-gray-100">
                         <a
-                          href={`https://wa.me/5493804918672?text=${encodeURIComponent(`¡Hola! Quisiera realizar una consulta sobre mi pedido #${order.id.slice(-6).toUpperCase()} que se encuentra en estado *${status.label}*`)}`}
+                          href={buildWhatsAppUrl(
+                            `Hola. Quisiera realizar una consulta sobre mi pedido #${String(order.id).slice(-6).toUpperCase()} que se encuentra en estado *${status.label}*`
+                          )}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="w-full py-2 bg-white hover:bg-zinc-950 border border-gray-200 hover:border-zinc-950 text-gray-600 hover:text-white rounded-xl text-[11px] font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xxs active:scale-[0.98]"

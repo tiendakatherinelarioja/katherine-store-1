@@ -1,59 +1,137 @@
-import React from 'react';
+import { Trash2, Minus, Plus } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 
-export default function CartItem({ item }) {
+function formatCategoryLabel(value) {
+  if (!value || typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+export default function CartItem({ item, compact = false }) {
   const { updateQuantity, removeFromCart } = useCart();
-  const { id, nombre, precio, imagen_url, cantidad } = item;
+  const { id, nombre, precio, imagen_url, cantidad, categoria, subcategoria, stock } = item;
+
+  const formattedCategory = formatCategoryLabel(categoria);
+  const formattedSubcategory = formatCategoryLabel(subcategoria);
+  const hasStockLimit = typeof stock === 'number' && stock > 0;
+  const reachedMaxStock = hasStockLimit && cantidad >= stock;
 
   return (
-    <div className="flex gap-4 py-4 border-b border-gray-100 items-center">
-      {/* Product Image */}
-      <img
-        src={imagen_url}
-        alt={nombre}
-        className="w-20 h-20 rounded-2xl object-cover bg-gray-50 border border-gray-100 flex-shrink-0"
-      />
-
-      {/* Info details */}
-      <div className="flex-1 min-w-0">
-        <h5 className="font-bold text-sm text-gray-900 truncate">{nombre}</h5>
-        <span className="text-xs text-gray-400 block mb-1">Producto</span>
-        
-        {/* Quantity Controls and Price */}
-        <div className="flex items-center justify-between mt-2">
-          {/* Controls */}
-          <div className="flex items-center border border-gray-200 rounded-full px-2 py-1 gap-3 bg-gray-50">
-            <button
-              onClick={() => updateQuantity(id, cantidad - 1)}
-              className="text-gray-500 hover:text-black font-semibold text-sm px-1.5 focus:outline-none"
-            >
-              -
-            </button>
-            <span className="text-xs font-bold text-gray-900 w-4 text-center">{cantidad}</span>
-            <button
-              onClick={() => updateQuantity(id, cantidad + 1)}
-              className="text-gray-500 hover:text-black font-semibold text-sm px-1.5 focus:outline-none"
-            >
-              +
-            </button>
+    <div className={compact ? 'flex gap-3.5 py-4 items-stretch' : 'flex gap-4 sm:gap-5 py-5 sm:py-6 items-stretch'}>
+      {/* Product Thumbnail */}
+      <div
+        className={
+          compact
+            ? 'w-20 h-20 rounded-xl bg-[#F0EEED] overflow-hidden shrink-0'
+            : 'w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-[#F0EEED] overflow-hidden shrink-0'
+        }
+      >
+        {imagen_url ? (
+          <img
+            src={imagen_url}
+            alt={nombre}
+            className="w-full h-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-[11px] font-jakarta text-neutral-400">
+            Sin imagen
           </div>
-          
-          <span className="text-sm font-extrabold text-zinc-950 tracking-tight">
-            ${Math.round(precio * cantidad)}
-          </span>
-        </div>
+        )}
       </div>
 
-      {/* Remove Button */}
-      <button
-        onClick={() => removeFromCart(id)}
-        className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-all flex-shrink-0"
-        title="Quitar del carrito"
-      >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-        </svg>
-      </button>
+      {/* Product Details */}
+      <div className="flex-1 min-w-0 flex flex-col justify-between">
+        <div>
+          {/* Top Row: Name + Delete */}
+          <div className="flex items-start justify-between gap-2">
+            <h4
+              className={
+                compact
+                  ? 'font-jakarta font-bold text-sm text-black leading-snug line-clamp-2'
+                  : 'font-jakarta font-bold text-base sm:text-lg text-black leading-snug line-clamp-2'
+              }
+            >
+              {nombre}
+            </h4>
+
+            <button
+              type="button"
+              onClick={() => removeFromCart(id)}
+              className="text-[#FF3333] hover:bg-red-50 rounded-full p-1.5 -mt-1 -mr-1.5 transition-colors shrink-0 cursor-pointer"
+              aria-label={`Quitar ${nombre} del carrito`}
+              title="Eliminar producto"
+            >
+              <Trash2 className={compact ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />
+            </button>
+          </div>
+
+          {/* Real Product Metadata */}
+          <div className="mt-1 space-y-0.5 font-jakarta">
+            {formattedCategory && (
+              <p className={compact ? 'text-xs text-black' : 'text-xs sm:text-sm text-black'}>
+                Categoría: <span className="text-neutral-500">{formattedCategory}</span>
+              </p>
+            )}
+            {formattedSubcategory && (
+              <p className={compact ? 'text-xs text-black' : 'text-xs sm:text-sm text-black'}>
+                Subcategoría: <span className="text-neutral-500">{formattedSubcategory}</span>
+              </p>
+            )}
+            {(cantidad > 1 || (!formattedCategory && !formattedSubcategory)) && (
+              <p className={compact ? 'text-xs text-black' : 'text-xs sm:text-sm text-black'}>
+                Precio unitario: <span className="text-neutral-500">${Math.round(precio)}</span>
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Row: Price + Quantity Pill */}
+        <div className="flex items-center justify-between gap-3 mt-3">
+          <span
+            className={
+              compact
+                ? 'text-base font-jakarta font-bold text-black tracking-tight'
+                : 'text-lg sm:text-xl font-jakarta font-bold text-black tracking-tight'
+            }
+          >
+            ${Math.round(precio * cantidad)}
+          </span>
+
+          <div
+            className={
+              compact
+                ? 'bg-[#F0F0F0] rounded-full px-3 py-1.5 flex items-center gap-3'
+                : 'bg-[#F0F0F0] rounded-full px-3.5 py-1.5 flex items-center gap-4'
+            }
+          >
+            <button
+              type="button"
+              onClick={() => updateQuantity(id, cantidad - 1)}
+              className="text-black hover:opacity-60 transition-opacity cursor-pointer focus:outline-none"
+              aria-label="Disminuir cantidad"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+
+            <span className="text-sm font-jakarta font-medium text-black min-w-[16px] text-center select-none">
+              {cantidad}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => updateQuantity(id, cantidad + 1)}
+              disabled={reachedMaxStock}
+              className="text-black hover:opacity-60 transition-opacity cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none"
+              aria-label="Aumentar cantidad"
+              title={reachedMaxStock ? `Máximo disponible: ${stock}` : 'Aumentar cantidad'}
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

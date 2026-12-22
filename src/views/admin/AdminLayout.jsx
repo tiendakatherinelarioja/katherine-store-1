@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useCart } from '../../context/CartContext';
-import { supabase } from '../../services/supabaseClient';
 import OrdersPanel from './OrdersPanel';
 import InventoryPanel from './InventoryPanel';
 import AnalyticsPanel from './AnalyticsPanel';
@@ -9,20 +8,12 @@ import AnnouncementsPanel from './AnnouncementsPanel';
 import CouponPanel from './CouponPanel';
 import { useCategories } from '../../hooks/useCategories';
 import {
-  ShieldCheck,
-  ChevronDown,
   Package,
   FileSpreadsheet,
   TrendingUp,
   LogOut,
-  Plus,
   Monitor,
-  Users,
-  UserPlus,
   X,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
   Home,
   Menu,
   Layers,
@@ -37,12 +28,11 @@ export default function AdminLayout({
   editProduct,
   deleteProduct
 }) {
-  const { adminTab, setAdminTab, logoutAdmin, userRole, setView } = useCart();
+  const { adminTab, setAdminTab, logoutAdmin, setView } = useCart();
   
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [logoError, setLogoError] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState(null);
 
   const {
     categories,
@@ -57,19 +47,8 @@ export default function AdminLayout({
     deleteSubcategory
   } = useCategories();
 
-
-
-  const toggleDropdown = (menu) => {
-    if (openDropdown === menu) {
-      setOpenDropdown(null);
-    } else {
-      setOpenDropdown(menu);
-    }
-  };
-
   const handleMenuSelection = (tab) => {
     setAdminTab(tab);
-    setOpenDropdown(null);
   };
 
 
@@ -247,23 +226,6 @@ export default function AdminLayout({
               <Tag className={`w-4 h-4 ${adminTab === 'coupons' ? 'text-white' : 'text-gray-400'}`} />
               Cupones
             </button>
-
-            {/* Crear Administrador */}
-            {userRole === 'superadmin' && (
-              <>
-                <div className="h-px bg-gray-100 my-2" />
-                <button
-                  onClick={() => {
-                    setIsCreateAdminOpen(true);
-                    setIsSidebarOpen(false);
-                  }}
-                  className="w-full px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-3 text-gray-600 hover:bg-gray-50 hover:text-gray-900 hover:scale-[1.01] hover:translate-x-0.5 active:scale-95 transition-all duration-200 cursor-pointer"
-                >
-                  <UserPlus className="w-4 h-4 text-blue-600" />
-                  Crear Administrador
-                </button>
-              </>
-            )}
 
           </nav>
         </div>

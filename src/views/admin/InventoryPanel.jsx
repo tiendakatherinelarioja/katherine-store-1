@@ -1,9 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Badge from '../../components/ui/Badge';
-import { X, ChevronLeft, ChevronRight } from 'lucide-react';
+import Pagination from '../../components/ui/Pagination';
+import { X, ChevronLeft } from 'lucide-react';
 import { compressToWebP } from '../../utils/imageProcessor';
+import { paginateItems } from '../../utils/pagination';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { supabase } from '../../services/supabaseClient';
 
@@ -189,7 +191,7 @@ export default function InventoryPanel({
     setIsModalOpen(false);
   };
 
-  // Filter by category, then paginate
+  // Filter by category, then paginate with safe clamping
   const filteredProducts = useMemo(() => {
     if (categoryFilter === 'Todos') return products;
     return products.filter(
@@ -197,9 +199,16 @@ export default function InventoryPanel({
     );
   }, [products, categoryFilter]);
 
-  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + itemsPerPage);
+  const pagination = useMemo(
+    () => paginateItems(filteredProducts, currentPage, itemsPerPage),
+    [filteredProducts, currentPage, itemsPerPage]
+  );
+
+  if (currentPage !== pagination.currentPage) {
+    setCurrentPage(pagination.currentPage);
+  }
+
+  const paginatedProducts = pagination.items;
 
   return (
     <div className="flex flex-col lg:flex-row h-full gap-6">
@@ -364,53 +373,15 @@ export default function InventoryPanel({
       </div>
 
       {/* Pagination controls */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-gray-100 pt-4 mt-4 shrink-0">
-          <span className="text-xxs text-gray-400 font-bold uppercase tracking-wider">
-            Página {currentPage} de {totalPages} · {startIndex + 1}–{Math.min(startIndex + itemsPerPage, filteredProducts.length)} de {filteredProducts.length}
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              className={`p-1.5 border rounded-lg transition-colors cursor-pointer bg-white ${
-                currentPage === 1
-                  ? 'border-gray-100 text-gray-300 cursor-not-allowed'
-                  : 'border-gray-250 text-gray-650 hover:bg-gray-50'
-              }`}
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => setCurrentPage(page)}
-                className={`w-7 h-7 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                  page === currentPage
-                    ? 'bg-zinc-900 text-white border-zinc-900'
-                    : 'bg-white border-gray-200 text-gray-500 hover:border-zinc-700'
-                }`}
-              >
-                {page}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-              disabled={currentPage === totalPages}
-              className={`p-1.5 border rounded-lg transition-colors cursor-pointer bg-white ${
-                currentPage === totalPages
-                  ? 'border-gray-100 text-gray-300 cursor-not-allowed'
-                  : 'border-gray-250 text-gray-650 hover:bg-gray-50'
-              }`}
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
+      <Pagination
+        currentPage={pagination.currentPage}
+        totalPages={pagination.totalPages}
+        onPageChange={setCurrentPage}
+        totalItems={pagination.totalItems}
+        itemsPerPage={itemsPerPage}
+        variant="admin"
+        itemLabel="productos"
+      />
 
       </div>
 

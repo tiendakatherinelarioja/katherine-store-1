@@ -1,9 +1,9 @@
 import React from 'react';
+import { STORE_CONFIG, buildWhatsAppUrl } from '../../config/storeConfig';
 
 export default function FloatingWhatsApp() {
-  const phoneNumber = '5493804918672';
-  const defaultMessage = '¡Hola! Vengo de la tienda Katherine Store y me gustaría hacer una consulta.';
-  const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(defaultMessage)}`;
+  const defaultMessage = `Hola. Vengo de la tienda ${STORE_CONFIG.storeName} y me gustaría hacer una consulta.`;
+  const whatsappUrl = buildWhatsAppUrl(defaultMessage);
 
   return (
     <a

@@ -1,20 +1,331 @@
-import React, { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { X, Tag, ArrowRight, Trash2, ShoppingBag, Share2 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useCoupons } from '../../hooks/useCoupons';
 import CartItem from './CartItem';
-import Button from '../ui/Button';
 
-export default function CartDrawer({ isOpen, onClose }) {
+function CartDrawerContent({ onClose }) {
   const {
     cart,
+    cartCount,
     cartTotal,
     clearCart,
     setView,
     isWebDiscountActive,
     webDiscountAmount,
-    cartTotalWithWebDiscount,
-    webDiscountConfig
+    webDiscountConfig,
+    appliedCoupon,
+    setAppliedCoupon,
+    clearAppliedCoupon,
+    couponDiscountAmount,
+    finalTotal
   } = useCart();
 
+  const { validateCoupon } = useCoupons();
+  const [couponCode, setCouponCode] = useState('');
+  const [couponError, setCouponError] = useState(null);
+  const [couponSuccess, setCouponSuccess] = useState(null);
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
+  const handleCheckoutClick = () => {
+    setView('checkout');
+    onClose();
+  };
+
+  const handleViewFullCart = () => {
+    setView('cart');
+    onClose();
+  };
+
+  const handleGoToCatalog = () => {
+    setView('catalog');
+    onClose();
+  };
+
+  const handleApplyCoupon = async (e) => {
+    e.preventDefault();
+    setCouponError(null);
+    setCouponSuccess(null);
+
+    const cleaned = couponCode.trim();
+    if (!cleaned) {
+      setCouponError('Ingresá un código promocional.');
+      return;
+    }
+
+    setValidatingCoupon(true);
+    try {
+      const res = await validateCoupon(cleaned);
+      if (res.success && res.coupon) {
+        setAppliedCoupon(res.coupon);
+        setCouponCode('');
+        setCouponSuccess(`Cupón ${res.coupon.codigo} aplicado.`);
+      } else {
+        setCouponError(res.error || 'El cupón no es válido.');
+      }
+    } finally {
+      setValidatingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    clearAppliedCoupon();
+    setCouponError(null);
+    setCouponSuccess(null);
+  };
+
+  const handleShareCart = () => {
+    let message = `*Mi carrito en Katherine Store*\n\n`;
+    cart.forEach((item) => {
+      message += `- ${item.cantidad}x ${item.nombre} ($${Math.round(item.precio)} c/u)\n`;
+    });
+
+    message += `\nSubtotal: $${Math.round(cartTotal)}\n`;
+
+    if (isWebDiscountActive && webDiscountAmount > 0) {
+      const discountLabel =
+        webDiscountConfig.tipo === 'porcentaje'
+          ? `${webDiscountConfig.valor}%`
+          : `$${webDiscountConfig.valor}`;
+      message += `Descuento Web (${discountLabel}): -$${Math.round(webDiscountAmount)}\n`;
+    }
+
+    if (appliedCoupon && couponDiscountAmount > 0) {
+      message += `Cupón (${appliedCoupon.codigo}): -$${Math.round(couponDiscountAmount)}\n`;
+    }
+
+    message += `Envío: A coordinar\n`;
+    message += `*Total estimado: $${Math.round(finalTotal)}*`;
+
+    const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+    window.open(shareUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden" role="dialog" aria-modal="true" aria-label="Carrito de compras">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/45 backdrop-blur-xs transition-opacity animate-fade-in"
+        onClick={onClose}
+      />
+
+      <div className="absolute inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10">
+        {/* Drawer container */}
+        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col animate-slide-in-right">
+          {/* Header */}
+          <div className="px-5 sm:px-6 py-5 border-b border-black/10 flex items-center justify-between">
+            <div>
+              <h3 className="font-cart-display font-light text-xl sm:text-2xl uppercase tracking-[0.06em] text-black">
+                TU CARRITO
+              </h3>
+              <p className="text-xs font-jakarta text-neutral-500 mt-1">
+                {cartCount === 0
+                  ? 'Sin productos agregados'
+                  : `${cartCount} ${cartCount === 1 ? 'unidad' : 'unidades'} (${cart.length} ${cart.length === 1 ? 'producto' : 'productos'})`}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 text-neutral-500 hover:text-black rounded-full hover:bg-[#F0F0F0] transition-colors cursor-pointer"
+              aria-label="Cerrar carrito"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Cart Items List */}
+          <div className="flex-1 overflow-y-auto px-5 sm:px-6">
+            {cart.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-center py-12">
+                <div className="w-16 h-16 bg-[#F0EEED] rounded-full flex items-center justify-center mb-4 text-black">
+                  <ShoppingBag className="w-7 h-7" />
+                </div>
+                <h4 className="font-jakarta font-bold text-lg text-black mb-1.5">
+                  Tu carrito está vacío
+                </h4>
+                <p className="font-jakarta text-sm text-neutral-500 max-w-[250px] mb-6">
+                  Agregá productos del catálogo para comenzar tu pedido.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleGoToCatalog}
+                  className="bg-black hover:bg-neutral-800 text-white font-jakarta font-medium text-sm rounded-full px-6 py-3 inline-flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <span>Ir al Catálogo</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col">
+                <div className="divide-y divide-black/10">
+                  {cart.map((item) => (
+                    <CartItem key={item.id} item={item} compact />
+                  ))}
+                </div>
+
+                <div className="py-3 flex justify-end border-t border-black/10">
+                  <button
+                    type="button"
+                    onClick={clearCart}
+                    className="text-xs font-jakarta font-medium text-neutral-500 hover:text-[#FF3333] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Vaciar carrito</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Footer: Order Summary & Actions */}
+          {cart.length > 0 && (
+            <div className="px-5 sm:px-6 py-5 border-t border-black/10 bg-white">
+              <h4 className="font-jakarta font-bold text-base text-black mb-3">
+                Resumen del Pedido
+              </h4>
+
+              <div className="space-y-2 font-jakarta text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-neutral-500">Subtotal</span>
+                  <span className="font-bold text-black">${Math.round(cartTotal)}</span>
+                </div>
+
+                {isWebDiscountActive && webDiscountAmount > 0 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-neutral-500">
+                      Descuento Web (
+                      {webDiscountConfig.tipo === 'porcentaje'
+                        ? `-${webDiscountConfig.valor}%`
+                        : `-$${webDiscountConfig.valor}`}
+                      )
+                    </span>
+                    <span className="font-semibold text-[#FF3333] shrink-0">
+                      -${Math.round(webDiscountAmount)}
+                    </span>
+                  </div>
+                )}
+
+                {appliedCoupon && (
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-neutral-500 truncate">
+                        Cupón ({appliedCoupon.codigo})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        className="text-[11px] font-medium text-neutral-400 hover:text-[#FF3333] underline cursor-pointer shrink-0"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                    <span className="font-semibold text-[#FF3333] shrink-0">
+                      -${Math.round(couponDiscountAmount)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between">
+                  <span className="text-neutral-500">Envío</span>
+                  <span className="font-bold text-black">A coordinar</span>
+                </div>
+              </div>
+
+              {/* Mini Promo Code Box */}
+              <form onSubmit={handleApplyCoupon} className="mt-3.5">
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 flex items-center gap-2 bg-[#F0F0F0] rounded-full px-3.5 py-2 focus-within:ring-1 focus-within:ring-black/25">
+                    <Tag className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                    <input
+                      type="text"
+                      value={couponCode}
+                      onChange={(e) => {
+                        setCouponCode(e.target.value);
+                        if (couponError) setCouponError(null);
+                        if (couponSuccess) setCouponSuccess(null);
+                      }}
+                      placeholder="Agregar código promocional"
+                      maxLength={40}
+                      className="w-full bg-transparent text-xs font-jakarta text-black placeholder:text-neutral-400 focus:outline-none"
+                      aria-label="Código promocional"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={validatingCoupon}
+                    className="bg-black hover:bg-neutral-800 disabled:opacity-50 text-white font-jakarta font-medium text-xs rounded-full px-4 py-2 transition-colors cursor-pointer shrink-0"
+                  >
+                    {validatingCoupon ? '...' : 'Aplicar'}
+                  </button>
+                </div>
+
+                {couponError && (
+                  <p className="mt-1.5 text-[11px] font-jakarta font-medium text-[#FF3333] pl-2">
+                    {couponError}
+                  </p>
+                )}
+                {couponSuccess && (
+                  <p className="mt-1.5 text-[11px] font-jakarta font-medium text-emerald-700 pl-2">
+                    {couponSuccess}
+                  </p>
+                )}
+              </form>
+
+              <div className="border-t border-black/10 my-3.5" />
+
+              <div className="flex items-center justify-between font-jakarta mb-4">
+                <span className="text-base font-medium text-black">Total</span>
+                <span className="text-xl font-bold text-black tracking-tight">
+                  ${Math.round(finalTotal)}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleCheckoutClick}
+                  className="w-full bg-black hover:bg-neutral-800 text-white font-jakarta font-medium text-sm rounded-full py-3.5 px-5 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <span>Ir al Checkout</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleViewFullCart}
+                  className="w-full border border-black/15 hover:border-black text-black font-jakarta font-medium text-sm rounded-full py-2.5 px-5 transition-colors cursor-pointer"
+                >
+                  Ver carrito completo
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleShareCart}
+                  className="w-full py-1 text-xs font-jakarta font-medium text-neutral-500 hover:text-black inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Compartir por WhatsApp</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function CartDrawer({ isOpen, onClose }) {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -28,142 +339,5 @@ export default function CartDrawer({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  const handleCheckoutClick = () => {
-    setView('checkout');
-    onClose();
-  };
-
-  const finalTotal = isWebDiscountActive && webDiscountAmount > 0 ? cartTotalWithWebDiscount : cartTotal;
-
-  const handleShareCart = () => {
-    let message = `*¡Mirá los productos que elegí en Katherine Store!* 🛒✨\n\n`;
-    cart.forEach((item) => {
-      message += `- *${item.cantidad}x* ${item.nombre} (_$${Math.round(item.precio)} c/u_)\n`;
-    });
-    if (isWebDiscountActive && webDiscountAmount > 0) {
-      message += `\n• Subtotal: *$${Math.round(cartTotal)}*\n`;
-      message += `• *Descuento Compra Web (${webDiscountConfig.tipo === 'porcentaje' ? `${webDiscountConfig.valor}%` : `$${webDiscountConfig.valor}`}):* -$${Math.round(webDiscountAmount)}\n`;
-    }
-    message += `\n💰 *Total de mi carrito:* *$${Math.round(finalTotal)}*\n\n¡Ingresá vos también para ver el catálogo! 🌸`;
-    
-    const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
-    window.open(shareUrl, '_blank');
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/45 backdrop-blur-xs transition-opacity animate-fade-in"
-        onClick={onClose}
-      />
-
-      <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
-        {/* Drawer container */}
-        <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col animate-slide-in-right">
-          {/* Header */}
-          <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-            <div>
-              <h3 className="text-lg font-bold text-gray-900">Tu Carrito</h3>
-              <p className="text-xs text-gray-400 mt-0.5">
-                {cart.length === 0 ? 'Sin artículos' : `${cart.length} productos agregados`}
-              </p>
-            </div>
-            
-            <button
-              onClick={onClose}
-              className="p-2 text-gray-400 hover:text-black rounded-full hover:bg-gray-100 transition-colors"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
-          {/* Cart Items List */}
-          <div className="flex-1 overflow-y-auto px-6 py-4">
-            {cart.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-center">
-                <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4 text-gray-400 border border-gray-100">
-                  <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                  </svg>
-                </div>
-                <h4 className="font-bold text-gray-800 mb-1">El carrito está vacío</h4>
-                <p className="text-sm text-gray-400 max-w-[240px]">
-                  ¡Agrega algunos productos del catálogo para comenzar tu pedido!
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col">
-                {cart.map((item) => (
-                  <CartItem key={item.id} item={item} />
-                ))}
-                
-                <button
-                  onClick={clearCart}
-                  className="text-xs text-red-500 font-bold hover:text-red-700 mt-4 self-end flex items-center gap-1.5 focus:outline-none"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                  Vaciar Carrito
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Footer Subtotal & Checkout */}
-          {cart.length > 0 && (
-            <div className="p-6 border-t border-gray-100 bg-gray-50/50">
-              <div className="space-y-2 mb-4">
-                <div className="flex items-center justify-between text-sm text-gray-500">
-                  <span>Subtotal</span>
-                  <span className="font-semibold text-gray-800">${Math.round(cartTotal)}</span>
-                </div>
-
-                {isWebDiscountActive && webDiscountAmount > 0 && (
-                  <div className="flex items-center justify-between text-sm text-emerald-700 bg-emerald-50/80 px-3 py-1.5 rounded-xl border border-emerald-200/60 font-semibold">
-                    <span className="flex items-center gap-1.5 text-xs">
-                      Descuento Web ({webDiscountConfig.tipo === 'porcentaje' ? `${webDiscountConfig.valor}%` : `$${webDiscountConfig.valor}`})
-                    </span>
-                    <span className="font-bold text-xs">-${Math.round(webDiscountAmount)}</span>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between pt-2 border-t border-gray-200/60">
-                  <span className="text-gray-900 font-bold text-base">Total</span>
-                  <span className="text-2xl font-extrabold text-zinc-950 tracking-tight">
-                    ${Math.round(finalTotal)}
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-[11px] text-gray-400 mb-6">
-                Los impuestos y costos de envío se coordinarán en el checkout a través de WhatsApp.
-              </p>
-              
-              <div className="flex flex-col gap-2">
-                <Button onClick={handleCheckoutClick} className="w-full">
-                  Proceder al Pago
-                </Button>
-                <button
-                  onClick={handleShareCart}
-                  className="w-full py-3 bg-green-500 hover:bg-green-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.98] shadow-sm border-0"
-                >
-                  <svg className="w-4.5 h-4.5 fill-current" viewBox="0 0 24 24">
-                    <path d="M12.012 2c-5.506 0-9.988 4.493-9.988 10 0 1.758.455 3.414 1.259 4.867l-1.283 4.697 4.81-1.26c1.393.754 2.977 1.189 4.671 1.189 5.506 0 10.02-4.494 10.02-10 0-5.507-4.514-10-10.02-10zm0 1.562c4.656 0 8.447 3.791 8.447 8.438 0 4.647-3.79 8.438-8.447 8.438-1.579 0-3.041-.439-4.296-1.2l-.307-.183-2.836.743.758-2.775-.2-.319a8.337 8.337 0 0 1-1.319-4.704c0-4.647 3.791-8.438 8.447-8.438zm-3.774 4.394c-.21 0-.422.046-.612.164-.268.163-.564.493-.564 1.127 0 .848.43 1.696.643 1.992.214.296 2.062 3.149 5.012 4.307.701.276 1.25.441 1.677.575.706.223 1.349.191 1.859.117.568-.083 1.748-.713 1.996-1.401.248-.688.248-1.277.174-1.401-.074-.124-.272-.197-.568-.346-.298-.148-1.748-.862-2.02-.961-.272-.099-.47-.148-.668.148-.198.297-.767.962-.94 1.16-.174.197-.347.222-.643.074-.298-.148-1.255-.462-2.39-1.472-.882-.787-1.478-1.759-1.65-2.055-.174-.297-.019-.457.13-.605.133-.133.297-.346.446-.519.148-.173.197-.296.297-.494.099-.197.049-.37-.025-.519-.074-.148-.668-1.605-.915-2.2-.241-.58-.521-.502-.714-.512z"/>
-                  </svg>
-                  Compartir Carrito
-                </button>
-                <Button onClick={onClose} variant="ghost" className="w-full">
-                  Seguir comprando
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  return <CartDrawerContent onClose={onClose} />;
 }

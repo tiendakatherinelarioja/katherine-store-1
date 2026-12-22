@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useOrders } from '../../hooks/useOrders';
 import { useCoupons } from '../../hooks/useCoupons';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
+import { STORE_CONFIG } from '../../config/storeConfig';
 
-// Default WhatsApp Number for Administrator (Can be customized)
-const ADMIN_WHATSAPP = '5493804918672'; 
+// Configurable WhatsApp number and pickup address via centralized storeConfig
+const ADMIN_WHATSAPP = STORE_CONFIG.whatsappNumber;
+const STORE_ADDRESS = STORE_CONFIG.storeAddress;
 
 export default function Checkout() {
   const {
@@ -19,7 +22,12 @@ export default function Checkout() {
     isWebDiscountActive,
     webDiscountAmount,
     webDiscountConfig,
-    calculateWebDiscount
+    appliedCoupon,
+    setAppliedCoupon,
+    clearAppliedCoupon,
+    couponDiscountAmount,
+    totalDiscountAmount,
+    finalTotal
   } = useCart();
   const { checkoutAsGuest, loading: checkoutLoading } = useOrders();
   const { validateCoupon } = useCoupons();
@@ -53,9 +61,8 @@ export default function Checkout() {
   }, [user]);
   const [errors, setErrors] = useState({});
 
-  // Coupon promo states
+  // Coupon promo states (appliedCoupon lives in CartContext so it persists from cart)
   const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState(null);
 
   const handleApplyCoupon = async () => {
@@ -67,23 +74,11 @@ export default function Checkout() {
       setCouponCode('');
     } else {
       setCouponError(res.error);
-      setAppliedCoupon(null);
+      clearAppliedCoupon();
     }
   };
 
-  // 1. Calculate Web Discount
-  const autoWebDiscount = isWebDiscountActive ? calculateWebDiscount(cartTotal) : 0;
-  const subtotalAfterWebDiscount = Math.max(0, cartTotal - autoWebDiscount);
-
-  // 2. Calculate Coupon Discount (if any)
-  const couponDiscountAmount = appliedCoupon
-    ? (appliedCoupon.tipo === 'porcentaje'
-        ? subtotalAfterWebDiscount * (parseFloat(appliedCoupon.valor) / 100)
-        : parseFloat(appliedCoupon.valor))
-    : 0;
-
-  const totalDiscountAmount = autoWebDiscount + couponDiscountAmount;
-  const finalTotal = Math.max(0, cartTotal - totalDiscountAmount);
+  const autoWebDiscount = isWebDiscountActive ? webDiscountAmount : 0;
 
   if (cart.length === 0) {
     return (
@@ -160,28 +155,28 @@ export default function Checkout() {
     e.preventDefault();
     if (!validate()) return;
 
-    // 1. Generate text for WhatsApp redirect
-    let message = `*Nuevo Pedido - Katherine Store* ✨\n\n`;
+    // 1. Generate text for WhatsApp redirect (sin emojis)
+    let message = `*Nuevo Pedido - Katherine Store*\n\n`;
     message += `*Datos del Cliente:*\n`;
-    message += `• *Cliente:* ${formData.nombre} ${formData.apellido}\n`;
-    message += `• *Teléfono:* ${formData.telefono}\n`;
-    if (formData.email) message += `• *Email:* ${formData.email}\n`;
-    message += `• *Método de Envío:* ${formData.metodoEnvio === 'envio' ? 'Envío a Domicilio' : 'Retiro en Local'}\n`;
-    if (formData.metodoEnvio === 'envio') message += `• *Dirección:* ${formData.direccion}\n`;
-    message += `• *Método de Pago:* ${formData.metodoPago === 'transferencia' ? 'Transferencia Bancaria' : formData.metodoPago === 'tarjeta' ? 'Tarjeta de Débito/Crédito' : 'Efectivo'}\n\n`;
+    message += `- *Cliente:* ${formData.nombre} ${formData.apellido}\n`;
+    message += `- *Teléfono:* ${formData.telefono}\n`;
+    if (formData.email) message += `- *Email:* ${formData.email}\n`;
+    message += `- *Método de Envío:* ${formData.metodoEnvio === 'envio' ? 'Envío a Domicilio' : `Retiro en Local (${STORE_ADDRESS})`}\n`;
+    if (formData.metodoEnvio === 'envio') message += `- *Dirección:* ${formData.direccion}\n`;
+    message += `- *Método de Pago:* ${formData.metodoPago === 'transferencia' ? 'Transferencia Bancaria' : formData.metodoPago === 'tarjeta' ? 'Tarjeta de Débito/Crédito' : 'Efectivo'}\n\n`;
     
     message += `*Detalle de Compra:*\n`;
     cart.forEach((item) => {
-      message += `• *${item.cantidad}x* ${item.nombre} (_$${Math.round(item.precio)} c/u_) -> Subtotal: *$${Math.round(item.precio * item.cantidad)}*\n`;
+      message += `- *${item.cantidad}x* ${item.nombre} (_$${Math.round(item.precio)} c/u_) -> Subtotal: *$${Math.round(item.precio * item.cantidad)}*\n`;
     });
     
     if (isWebDiscountActive && autoWebDiscount > 0) {
-      message += `\n• *Subtotal:* $${Math.round(cartTotal)}\n`;
-      message += `• *Descuento Compra Web (${webDiscountConfig.tipo === 'porcentaje' ? `${webDiscountConfig.valor}%` : `$${webDiscountConfig.valor}`}):* -$${Math.round(autoWebDiscount)}\n`;
+      message += `\n- *Subtotal:* $${Math.round(cartTotal)}\n`;
+      message += `- *Descuento Compra Web (${webDiscountConfig.tipo === 'porcentaje' ? `${webDiscountConfig.valor}%` : `$${webDiscountConfig.valor}`}):* -$${Math.round(autoWebDiscount)}\n`;
     }
 
     if (appliedCoupon) {
-      message += `\n🎟️ *Cupón Aplicado:* ${appliedCoupon.codigo} (-$${Math.round(couponDiscountAmount)})\n`;
+      message += `\n*Cupón Aplicado:* ${appliedCoupon.codigo} (-$${Math.round(couponDiscountAmount)})\n`;
     }
     
     message += `\n*Total a Coordinar:* *$${Math.round(finalTotal)}*`;
@@ -206,10 +201,10 @@ export default function Checkout() {
         localStorage.setItem('katherine_client_email', formData.email.trim().toLowerCase());
       }
 
-      // 3. Open WhatsApp Web / App
+      // 3. Open WhatsApp Web / App safely
       const encodedMessage = encodeURIComponent(message);
       const whatsappUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodedMessage}`;
-      window.open(whatsappUrl, '_blank');
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
 
       // 4. Redirect client
       alert('¡Tu pedido ha sido registrado con éxito en nuestro sistema! Te estamos redirigiendo a WhatsApp para coordinar el pago.');
@@ -222,6 +217,14 @@ export default function Checkout() {
   return (
     <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 pb-20">
       <div className="mb-8 text-left">
+        <button
+          type="button"
+          onClick={() => setView('cart')}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-black mb-3 transition-colors cursor-pointer bg-transparent border-0 p-0"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Volver al carrito</span>
+        </button>
         <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Finalizar Pedido</h1>
         <p className="text-gray-500 text-sm">
           Completa tus datos y finaliza la compra vía WhatsApp con atención personalizada.
@@ -320,7 +323,7 @@ export default function Checkout() {
           />
           {!user && (
             <p className="-mt-2 text-[11px] text-gray-400">
-              📬 Tu email es el identificador de tus pedidos. Úsalo para consultar el estado de tu compra.
+              Tu email es el identificador de tus pedidos. Úsalo para consultar el estado de tu compra.
             </p>
           )}
 
@@ -345,7 +348,7 @@ export default function Checkout() {
                   />
                   <div>
                     <span className="text-sm font-bold text-gray-900 block">Retiro en Local</span>
-                    <span className="text-xs text-gray-400">Sin costo adicional - Av. Corrientes 1234</span>
+                    <span className="text-xs text-gray-400">Sin costo adicional - {STORE_ADDRESS}</span>
                   </div>
                 </label>
                 
@@ -465,12 +468,12 @@ export default function Checkout() {
               </div>
               {couponError && <p className="text-[10px] text-red-600 font-bold">{couponError}</p>}
               {appliedCoupon && (
-                <div className="bg-purple-50 border border-purple-100 p-2.5 rounded-xl flex items-center justify-between text-[10px] font-bold text-purple-800">
-                  <span>✓ Cupón {appliedCoupon.codigo} aplicado</span>
+                <div className="bg-neutral-100 border border-black/10 p-2.5 rounded-xl flex items-center justify-between text-[11px] font-bold text-black">
+                  <span>Cupón {appliedCoupon.codigo} aplicado</span>
                   <button
                     type="button"
-                    onClick={() => setAppliedCoupon(null)}
-                    className="text-red-500 hover:text-red-750 hover:underline border-0 bg-transparent font-bold cursor-pointer"
+                    onClick={clearAppliedCoupon}
+                    className="text-[#FF3333] hover:underline border-0 bg-transparent font-bold cursor-pointer"
                   >
                     Quitar
                   </button>
@@ -485,14 +488,14 @@ export default function Checkout() {
               </div>
               
               {isWebDiscountActive && autoWebDiscount > 0 && (
-                <div className="flex justify-between text-sm text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200/60 font-bold">
-                  <span>Descuento Web ({webDiscountConfig.tipo === 'porcentaje' ? `${webDiscountConfig.valor}%` : `$${webDiscountConfig.valor}`})</span>
+                <div className="flex justify-between text-sm text-[#FF3333] font-semibold">
+                  <span>Descuento Web ({webDiscountConfig.tipo === 'porcentaje' ? `-${webDiscountConfig.valor}%` : `-$${webDiscountConfig.valor}`})</span>
                   <span>-${Math.round(autoWebDiscount)}</span>
                 </div>
               )}
 
               {appliedCoupon && (
-                <div className="flex justify-between text-sm text-purple-650 font-bold">
+                <div className="flex justify-between text-sm text-[#FF3333] font-semibold">
                   <span>Cupón ({appliedCoupon.codigo})</span>
                   <span>-${Math.round(couponDiscountAmount)}</span>
                 </div>

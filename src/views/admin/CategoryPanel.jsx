@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
-import { Layers, Plus, Edit2, Trash2, Save, X, AlertCircle, Info, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import Pagination from '../../components/ui/Pagination';
+import { paginateItems } from '../../utils/pagination';
+import { Layers, Plus, Edit2, Trash2, Save, X, Info, ChevronRight, ChevronDown } from 'lucide-react';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
 export default function CategoryPanel({
@@ -32,6 +34,15 @@ export default function CategoryPanel({
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+
+  const pagination = useMemo(
+    () => paginateItems(categoriesList, currentPage, itemsPerPage),
+    [categoriesList, currentPage, itemsPerPage]
+  );
+
+  if (currentPage !== pagination.currentPage) {
+    setCurrentPage(pagination.currentPage);
+  }
 
   // Helper to count how many products belong to a specific category
   const getProductCount = (categoryName) => {
@@ -198,7 +209,7 @@ export default function CategoryPanel({
           <ul className="list-disc list-inside mt-1 space-y-0.5 text-blue-600">
             <li>Al **Renombrar** una categoría, todos los productos asociados se actualizarán automáticamente.</li>
             <li>Al **Eliminar** una categoría, todos sus productos asociados serán reasignados a `"otros"`.</li>
-            <li>Haz clic en el icono de flecha (`▶` / `▼`) para gestionar las **subcategorías** asociadas a cada categoría principal.</li>
+            <li>Haz clic en el icono de flecha para gestionar las **subcategorías** asociadas a cada categoría principal.</li>
           </ul>
         </div>
       </div>
@@ -213,13 +224,7 @@ export default function CategoryPanel({
           <div className="text-center py-12 border border-dashed border-gray-200 rounded-md text-gray-400 text-xs">
             No hay categorías registradas en la tienda.
           </div>
-        ) : (() => {
-          // Pagination calculations
-          const totalPages = Math.ceil(categoriesList.length / itemsPerPage);
-          const startIndex = (currentPage - 1) * itemsPerPage;
-          const paginatedCategories = categoriesList.slice(startIndex, startIndex + itemsPerPage);
-
-          return (
+        ) : (
             <>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs min-w-[500px]">
@@ -231,7 +236,7 @@ export default function CategoryPanel({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                  {paginatedCategories.map((cat) => {
+                  {pagination.items.map((cat) => {
                     const count = getProductCount(cat.nombre);
                     const isEditing = editingId === cat.id;
                     const isExpanded = !!expandedCategories[cat.id];
@@ -447,42 +452,17 @@ export default function CategoryPanel({
               </div>
 
               {/* Pagination Controls */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-gray-100 pt-4 mt-4 shrink-0">
-                  <span className="text-xxs text-gray-400 font-bold uppercase tracking-wider">
-                    Página {currentPage} de {totalPages} ({categoriesList.length} categorías)
-                  </span>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                      disabled={currentPage === 1}
-                      className={`p-1.5 border rounded-lg transition-colors cursor-pointer bg-white ${
-                        currentPage === 1
-                          ? 'border-gray-100 text-gray-300 cursor-not-allowed'
-                          : 'border-gray-250 text-gray-655 hover:bg-gray-50'
-                      }`}
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                      disabled={currentPage === totalPages}
-                      className={`p-1.5 border rounded-lg transition-colors cursor-pointer bg-white ${
-                        currentPage === totalPages
-                          ? 'border-gray-100 text-gray-300 cursor-not-allowed'
-                          : 'border-gray-250 text-gray-655 hover:bg-gray-50'
-                      }`}
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
+              <Pagination
+                currentPage={pagination.currentPage}
+                totalPages={pagination.totalPages}
+                onPageChange={setCurrentPage}
+                totalItems={pagination.totalItems}
+                itemsPerPage={itemsPerPage}
+                variant="admin"
+                itemLabel="categorías"
+              />
             </>
-          );
-        })()}
+          )}
       </div>
 
       {/* Delete Category Confirmation Modal */}

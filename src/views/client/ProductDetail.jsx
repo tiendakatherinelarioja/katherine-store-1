@@ -6,8 +6,7 @@ import Button from '../../components/ui/Button';
 import ProductCard from '../../components/product/ProductCard';
 import { ChevronLeft, MessageCircle, ShoppingCart, Plus, Minus, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-
-const ADMIN_WHATSAPP = '5493804918672';
+import { STORE_CONFIG, buildWhatsAppUrl } from '../../config/storeConfig';
 
 export default function ProductDetail() {
   const { 
@@ -52,9 +51,9 @@ export default function ProductDetail() {
     }
   };
 
-  const whatsappUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-    `¡Hola! Me gustaría realizar una consulta sobre el producto: *${product.name}* (Precio: $${Math.round(product.price)})`
-  )}`;
+  const whatsappUrl = buildWhatsAppUrl(
+    `Hola. Me gustaría realizar una consulta sobre el producto: *${product.name}* (Precio: $${Math.round(product.price)})`
+  );
 
   return (
     <motion.div 
@@ -162,7 +161,7 @@ export default function ProductDetail() {
                 </p>
               ) : (
                 <p className="text-sm text-soft-gray leading-relaxed font-light">
-                  Showroom ubicado en La Rioja - Pelagio B. Luna 619. Realizamos retiros en local coordinados o envíos a domicilio en toda la ciudad. Medios de pago disponibles: Transferencia Bancaria y Efectivo.
+                  Showroom ubicado en {STORE_CONFIG.storeAddress}. Realizamos retiros en local coordinados o envíos a domicilio en toda la ciudad. Medios de pago disponibles: Transferencia Bancaria y Efectivo.
                 </p>
               )}
             </div>

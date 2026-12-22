@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../services/supabaseClient';
+import { safeJsonParse } from '../utils/security';
 
 const DEFAULT_ANNOUNCEMENTS = [
-  { id: 1, texto: '🎉 ¡Envío gratis en compras mayores a $15.000! 🎉', activo: true, link: '#' },
-  { id: 2, texto: '✨ 15% OFF abonando en efectivo o transferencia ✨', activo: true, link: '#' }
+  { id: 1, texto: 'Envío gratis en compras mayores a $15.000', activo: true, link: '#' },
+  { id: 2, texto: '15% OFF abonando en efectivo o transferencia', activo: true, link: '#' }
 ];
 
 export function useAnnouncements() {
@@ -19,17 +20,12 @@ export function useAnnouncements() {
 
       // Check cache first (1 hour TTL)
       const cacheKey = 'katherine_anuncios_cache';
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        try {
-          const { data, timestamp } = JSON.parse(cached);
-          if (Date.now() - timestamp < 3600000) { // 1 hora
-            setAnnouncements(data);
-            setLoading(false);
-            return;
-          }
-        } catch (e) {
-          // ignore parsing error
+      const cached = safeJsonParse(localStorage.getItem(cacheKey), null);
+      if (cached && Array.isArray(cached.data) && typeof cached.timestamp === 'number') {
+        if (Date.now() - cached.timestamp < 3600000) { // 1 hora
+          setAnnouncements(cached.data);
+          setLoading(false);
+          return;
         }
       }
 
@@ -44,9 +40,9 @@ export function useAnnouncements() {
         if (fetchErr.code === 'PGRST116' || fetchErr.message.includes('relation') || fetchErr.message.includes('does not exist')) {
           console.warn('La tabla "anuncios" no existe en Supabase. Usando almacenamiento local (localStorage) como fallback.');
           setUsingFallback(true);
-          const saved = localStorage.getItem('katherine_anuncios');
-          if (saved) {
-            setAnnouncements(JSON.parse(saved));
+          const saved = safeJsonParse(localStorage.getItem('katherine_anuncios'), null);
+          if (Array.isArray(saved)) {
+            setAnnouncements(saved);
           } else {
             setAnnouncements(DEFAULT_ANNOUNCEMENTS);
             localStorage.setItem('katherine_anuncios', JSON.stringify(DEFAULT_ANNOUNCEMENTS));
@@ -72,9 +68,9 @@ export function useAnnouncements() {
       
       // Fallback
       setUsingFallback(true);
-      const saved = localStorage.getItem('katherine_anuncios');
-      if (saved) {
-        setAnnouncements(JSON.parse(saved));
+      const saved = safeJsonParse(localStorage.getItem('katherine_anuncios'), null);
+      if (Array.isArray(saved)) {
+        setAnnouncements(saved);
       } else {
         setAnnouncements(DEFAULT_ANNOUNCEMENTS);
         localStorage.setItem('katherine_anuncios', JSON.stringify(DEFAULT_ANNOUNCEMENTS));
