@@ -47,7 +47,6 @@ export default function ProductDetail() {
   const handleAddToCartClick = () => {
     if (product.stock >= quantity) {
       addToCart(product, quantity);
-      alert(`¡Agregado al carrito: ${quantity}x ${product.name}!`);
     }
   };
 

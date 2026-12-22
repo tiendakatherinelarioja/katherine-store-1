@@ -98,6 +98,15 @@ describe('CartContext', () => {
     });
 
     expect(result.current.cart[0].cantidad).toBe(3);
+    expect(result.current.cartToast).toMatchObject({
+      name: 'Labial Satinado',
+      quantity: 5
+    });
+
+    act(() => {
+      result.current.dismissCartToast();
+    });
+    expect(result.current.cartToast).toBeNull();
     expect(result.current.cartCount).toBe(3);
     expect(result.current.cartTotal).toBe(9000);
   });

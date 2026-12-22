@@ -9,6 +9,7 @@ import Footer from './components/navigation/Footer';
 
 // UI and Cart Components
 import CartDrawer from './components/cart/CartDrawer';
+import CartToast from './components/ui/CartToast';
 import AuthModal from './components/ui/AuthModal';
 import Modal from './components/ui/Modal';
 import Button from './components/ui/Button';
@@ -31,7 +32,7 @@ const ProductDetail = lazy(() => import('./views/client/ProductDetail'));
 const AdminLayout = lazy(() => import('./views/admin/AdminLayout'));
 
 function AppContent() {
-  const { view, setView, selectedProduct, setSelectedProduct, addToCart, userRole, checkingAuth } = useCart();
+  const { view, setView, selectedProduct, setSelectedProduct, addToCart, userRole, checkingAuth, cartToast, dismissCartToast } = useCart();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [modalQty, setModalQty] = useState(1);
 
@@ -146,6 +147,15 @@ function AppContent() {
 
       {/* 4. Sliding Cart Drawer Overlay */}
       {view !== 'admin' && <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />}
+
+      {/* 4.5 Minimalist Add-to-Cart Toast */}
+      {view !== 'admin' && (
+        <CartToast
+          toast={cartToast}
+          onDismiss={dismissCartToast}
+          onOpenCart={() => setIsCartOpen(true)}
+        />
+      )}
 
       {/* 5. Customer Auth Modal */}
       {view !== 'admin' && <AuthModal />}

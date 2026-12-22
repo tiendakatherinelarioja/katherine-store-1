@@ -1,21 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useCart } from '../../context/CartContext';
 import { useAnnouncements } from '../../hooks/useAnnouncements';
+import { useSeasonalHero } from '../../hooks/useSeasonalHero';
 import ProductCard from '../../components/product/ProductCard';
 import { ChevronRight, Megaphone, Award, Sparkles } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
 import { motion, AnimatePresence } from 'framer-motion';
 import { openSafeExternalUrl, sanitizeExternalUrl, safeJsonParse } from '../../utils/security';
 
-// New Home Components
+// Home Components (HeroSection original intacto; ChristmasHero cargado bajo demanda con lazy)
 import HeroSection from '../../components/home/HeroSection';
 import CategoryMasonry from '../../components/home/CategoryMasonry';
 import ServiceHighlights from '../../components/home/ServiceHighlights';
 import MiniCategoryCarousel from '../../components/home/MiniCategoryCarousel';
 
+const ChristmasHero = lazy(() => import('../../components/home/ChristmasHero'));
+
 export default function Home({ products }) {
   const { setView, setCategoryFilter } = useCart();
   const { announcements } = useAnnouncements();
+  const { config: seasonalHeroConfig, isHeroActive: isSeasonalHeroActive } = useSeasonalHero();
 
   // Announcements Banner States
   const [currentAnnIndex, setCurrentAnnIndex] = useState(0);
@@ -116,8 +120,14 @@ export default function Home({ products }) {
 
   return (
     <div className="flex flex-col bg-white">
-      {/* 1. Hero Section - Premium Split Layout */}
-      <HeroSection onExplore={navigateToCatalog} />
+      {/* 1. Hero Section - Original intacto o Hero Estacional (lazy) cuando esta activo */}
+      {isSeasonalHeroActive ? (
+        <Suspense fallback={<HeroSection onExplore={navigateToCatalog} />}>
+          <ChristmasHero onExplore={navigateToCatalog} config={seasonalHeroConfig} />
+        </Suspense>
+      ) : (
+        <HeroSection onExplore={navigateToCatalog} />
+      )}
 
       {/* 2. Announcement Banner — full-width strip below Hero */}
       {activeAnnouncements.length > 0 && (

@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { useWebDiscount } from '../hooks/useWebDiscount';
 
@@ -45,6 +45,26 @@ export function CartProvider({ children }) {
   // Client Auth Modal States
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState('login'); // 'login' | 'register' | 'profile'
+
+  // Minimalist Cart Toast State
+  const [cartToast, setCartToast] = useState(null);
+  const toastTimeoutRef = useRef(null);
+
+  const dismissCartToast = useCallback(() => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = null;
+    }
+    setCartToast(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -319,6 +339,20 @@ export function CartProvider({ children }) {
 
       return [...prev, newItem];
     });
+
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    setCartToast({
+      id: Date.now() + Math.random(),
+      name: product.name || product.nombre || 'Producto',
+      quantity: safeQuantity,
+      image: product.image_url || product.image || ''
+    });
+    toastTimeoutRef.current = setTimeout(() => {
+      setCartToast(null);
+      toastTimeoutRef.current = null;
+    }, 3200);
   };
 
   const removeFromCart = (id) => {
@@ -392,6 +426,8 @@ export function CartProvider({ children }) {
         clearCart,
         cartTotal,
         cartCount,
+        cartToast,
+        dismissCartToast,
         appliedCoupon,
         setAppliedCoupon,
         clearAppliedCoupon,
